@@ -1,0 +1,548 @@
+# 動くパーツ付きの新スキンパック Mythic Beasts(Ember / Ignis / Stella / Wisp、各1キャラ1つ動くパーツ)の部品をビューアに足す。絵はすべて箱と色から自作。
+import base64, io, json, os, re
+from PIL import Image
+from partslib import Pal, Mesh, rot, hexrgb
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.environ.get('SRC') or os.path.join(HERE, '..', 'rank-skinviewer', 'skinviewer_ranks.html')
+OUT = os.environ.get('OUT') or os.path.join(HERE, '..', 'rank-skinviewer', 'skinviewer_mythic.html')
+s = open(SRC, encoding='utf-8').read()
+
+
+def B(x0, y0, z0, x1, y1, z1, c, rz=0, piv=None):
+    return (x0, y0, z0, x1, y1, z1, c, rz, piv)
+
+
+def LR(fn):            # 左右対称
+    return [fn(1), fn(-1)]
+
+
+def cap(y0, y1, c, hw=5.0):          # 頭の上にかぶせる板
+    return B(-hw, y0, -hw, hw, y1, hw, c)
+
+
+# ---------------------------------------------------------------- 塗る道具: アトラスのマスの画素を、モデル上の 3D 位置に直して色を決める
+MESHES = {m['n']: m for m in json.JSONDecoder().raw_decode(s[s.index('"MESHES":[') + 9:])[0]}
+CENTER = {'BodyMesh': 2.0, 'ArmLeftMesh': -1.0, 'ArmRightMesh': 1.0}
+
+
+def tris(name):
+    """三角形ごとに (画素の座標3点, 3D の3点(px), 法線の軸と向き)。頂点は面の順に並んでいないので idx と nrm を使う"""
+    m = MESHES[name]
+    pos, uv, nrm, idx = m['pos'], m['uv'], m['nrm'], m['idx']
+    dx = next((v for k, v in CENTER.items() if name.startswith(k)), 0.0)
+    for t in range(0, len(idx), 3):
+        v = idx[t:t + 3]
+        P3 = [(pos[i * 3] * 16 + dx, pos[i * 3 + 1] * 16, pos[i * 3 + 2] * 16) for i in v]
+        T = [(uv[i * 2] * 64, uv[i * 2 + 1] * 64) for i in v]
+        n = nrm[v[0] * 3:v[0] * 3 + 3]
+        k = max(range(3), key=lambda a: abs(n[a]))
+        yield T, P3, (k, 1 if n[k] > 0 else -1)
+
+
+def paint(meshes, fn):
+    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    px = img.load()
+    for name in meshes:
+        for T, P3, n in tris(name):
+            (x0, y0), (x1, y1), (x2, y2) = T
+            det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+            if abs(det) < 1e-6:
+                continue
+            for i in range(int(min(x0, x1, x2)), min(64, int(max(x0, x1, x2)) + 1)):
+                for j in range(int(min(y0, y1, y2)), min(64, int(max(y0, y1, y2)) + 1)):
+                    du, dv = i + 0.5 - x0, j + 0.5 - y0
+                    a_ = (du * (y2 - y0) - dv * (x2 - x0)) / det
+                    b_ = (dv * (x1 - x0) - du * (y1 - y0)) / det
+                    if a_ < -1e-6 or b_ < -1e-6 or a_ + b_ > 1 + 1e-6:
+                        continue
+                    x, y, z = (P3[0][q] + a_ * (P3[1][q] - P3[0][q]) + b_ * (P3[2][q] - P3[0][q]) for q in range(3))
+                    c = fn(name, n, x, y, z, i, j, 0, 0)
+                    if c:
+                        px[i, j] = hexrgb(c) + (255,)
+    return img
+
+
+def shade(c, k):
+    return '#%02x%02x%02x' % tuple(max(0, min(255, int(v * k))) for v in hexrgb(c))
+
+
+def noise(*a):
+    h = 0
+    for v in a:
+        h = (h * 131 + int(v * 7) + 977) & 0xffff
+    return (h % 5) - 2
+
+
+# ---- 髪(頭の外側の箱。x,z ±4.75 / y -6.25..9.25、顔は +z)
+def hair_fn(h):
+    def edge(x):
+        f = h['fringe']
+        ax = abs(x)
+        if f == 'swoop':
+            return 6.8 - (x + 4.75) * 0.28 + (0 if x < 1 else 1.2)
+        if f == 'bangs':
+            return 5.6 + (0.7 if int((x + 5) * 1.2) % 3 == 0 else 0)
+        if f == 'curls':
+            return 6.2 + (1.0 if int((x + 5) * 0.9) % 2 else 0)
+        if f == 'spikes':
+            return 5.6 + abs(((x + 5) % 2.4) - 1.2) * 1.4
+        if f == 'short':
+            return 7.4 if ax < 3.2 else 6.2
+        if f == 'split':
+            return 4.6 + max(0, 2.8 - ax * 0.9) + (2.0 if ax < 1.2 else 0)
+        return 5.2 + (noise(x, 3) * 0.7)                                                   # ragged
+
+    def fn(name, n, x, y, z, i, j, w, hgt):
+        k, sign = n
+        if k == 1 and sign < 0:
+            return None
+        if k == 1:
+            on = True
+        elif k == 2 and sign > 0:
+            on = y >= edge(x) or (abs(x) > 4.3 and y >= h['side'] + noise(x) * 0.4)
+        elif k == 2:
+            on = y >= h['back'] + noise(x, 1) * 0.5
+        else:
+            low = h['side'] if z > 1.6 else max(h['back'], h['side'] - 1.5)
+            on = y >= low + noise(z, 2) * 0.5 and not (z > 4.0 and y < h['side'])
+        if not on:
+            return None
+        along = x if k == 2 else z if k == 0 else x
+        base = h['col']
+        return shade(base, 0.9 if y < h['back'] + 1.2 else 1.0)
+    return fn
+
+
+# ---- 目と眉: 公式と同じ作り(白と、上が色・下が黒の四角だけ)
+def eye_img(style, col):
+    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    def box(x0, y0, x1, y1, c):
+        img.paste(Image.new('RGBA', (x1 - x0, y1 - y0), hexrgb(c) + (255,)), (x0, y0))
+    W, K = '#ffffff', '#000000'
+    if style == 'basic':                     # 公式 eyes_0 と同じ並び
+        box(49, 2, 55, 7, col); box(49, 7, 55, 12, K); box(55, 2, 61, 12, W)
+    elif style == 'center':                  # 白・瞳・白
+        box(49, 2, 61, 10, W); box(53, 2, 57, 6, col); box(53, 6, 57, 10, K)
+    else:                                    # low: 背の低い目
+        box(49, 4, 55, 7, col); box(49, 7, 55, 10, K); box(55, 4, 61, 10, W)
+    return img
+
+
+def brow_img(col):
+    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    for y in (2, 6):                          # 左右の眉は、公式と同じ 2 行に分かれている
+        img.paste(Image.new('RGBA', (14, 1), hexrgb(col) + (255,)), (31, y))
+    return img
+
+
+def choco_fn(name, n, x, y, z, i, j, w, h):
+    """肌の代わり: 溝で区切られた四角。左上は明るく、右下は暗い(板チョコの面取り)"""
+    u = z if n[0] == 0 else x
+    v = z if n[0] == 1 else y
+    a, b = ((u + 30) % 3.0) / 3.0, ((v + 30) % 3.0) / 3.0
+    if a < 0.12 or b < 0.12:
+        return '#3a1a08'
+    if b > 0.76 or a < 0.3:
+        return '#a8663a'
+    if b < 0.34 or a > 0.82:
+        return '#52270f'
+    return '#7a4020'
+
+
+# ---- 服(胴と腕)
+def top_fn(kind, base, accent, third, skin_arm=False):
+    def fn(name, n, x, y, z, i, j, w, h):
+        torso, front = name == 'BodyMesh', n == (2, 1)
+        if not torso and not name.startswith('Arm'):
+            return None
+        arm_low = name in ('ArmLeftMesh', 'ArmRightMesh_1')                       # 手首から先
+        mid = name in ('ArmLeftMesh_1', 'ArmRightMesh')
+        if arm_low:
+            return None
+        col = base
+        if kind == 'wrapper':                                    # 胴の下半分だけ包み紙。腕と上は透明(チョコの肌が見える)
+            if not torso or y > 6.4:
+                return None
+            return accent if y > 5.2 or y < 0.8 else third if 2.4 < y < 3.8 else base
+        if kind == 'ninja':
+            if torso and front and abs(x - (y - 5.0) * 0.45) < 0.6 and y > 3.4:
+                return third
+            if torso and 1.4 < y < 3.2 or mid and y < -5.2:
+                return accent
+            return base
+        if kind == 'chef':
+            if mid:
+                return accent if y < -5.4 else col
+            if torso and front:
+                if y > 9.4 and abs(x) < 1.6 - (11 - y) * 0.4:
+                    return third
+                if abs(abs(x) - 1.3) < 0.5 and y < 8.6 and int(y) % 2 == 0:
+                    return accent
+                if y < 2.0:
+                    return accent
+        elif kind == 'dots':
+            if (int(x + 20) % 3 == 0 and int(y + 20) % 3 == 0):
+                return accent
+            if torso and y > 9.2 or mid and y < -5.6:
+                return third
+        elif kind == 'drip':
+            if torso and y > 7.2 + noise(x * 0.8) * 0.8 or not torso and not mid and y > -0.5:
+                return accent if (int(x * 1.3 + y * 2.1 + z) % 7) else third
+        elif kind == 'jersey':
+            if torso and 4.0 < y < 6.0:
+                return third
+            if torso and (6.0 <= y < 6.7 or 3.3 < y <= 4.0) or mid and -6.2 < y < -5.2:
+                return accent
+        elif kind == 'suit':
+            if torso and (2.0 < y < 3.4):
+                return third
+            if torso and front and (abs(abs(x) - 2.4) < 0.5 or (abs(x) < 1.4 and 5.4 < y < 8.2)):
+                return accent
+            if mid and y < -5.2:
+                return third
+        elif kind == 'waves':
+            if int((y + 20) / 2.2) % 2 == 0 and y < 8:
+                return accent
+            if torso and y > 9.6:
+                return third
+        elif kind == 'sailor':
+            if torso and y > 7.4 and (abs(x) > (y - 7.4) * -1 + 3.0 or n == (2, -1)):
+                return accent
+            if torso and front and abs(x) < 0.9 and 4.4 < y < 7.6:
+                return third
+            if torso and int(y) % 3 == 0 and y < 4:
+                return accent
+        elif kind == 'scales':
+            if int((y + 20) / 1.5) % 4 == 0:
+                return accent
+            if torso and front and abs(x) < 0.5 and int(y) % 3 == 1:
+                return third
+        elif kind == 'armor':
+            if int((y + 20) / 1.4) != int((y + 20.35) / 1.4):
+                return third
+            if int((y + 20) / 1.4) % 4 == 0:
+                return accent
+            if torso and front and abs(x) < 1.6 and 6.2 < y < 9.0 and abs(x) + abs(y - 7.6) < 1.7:
+                return accent
+        elif kind in ('kimono', 'haori'):
+            if torso and front:
+                v = abs(x - (y - 5.0) * 0.45) if y > 3.4 else 9
+                if y > 3.4 and abs(x) < max(0, (y - 5.0) * 0.5):
+                    return third if kind == 'haori' else '#fff6e8'
+                if v < 0.55:
+                    return accent
+            if torso and 1.2 < y < 3.4:
+                return third
+            if torso and y <= 1.2:
+                return accent
+            if mid and y < -5.0:
+                return accent
+            if kind == 'haori' and int((x + 20) * 1.0) % 3 == 0 and y < 3:
+                return shade(base, 0.8)
+        return col
+    return fn
+
+
+def legs_fn(kind, base, accent):
+    def fn(name, n, x, y, z, i, j, w, h):
+        if name == 'BodyMesh':
+            return shade(accent if y > 0.8 else base, 1.0) if y < 1.4 else None
+        if not name.startswith('Leg'):
+            return None
+        col = base
+        if kind == 'hakama':
+            return shade(base, 0.78) if int((x + z + 20) * 1.0) % 2 == 0 else col
+        if name in ('LegLeftMesh_2', 'LegRightMesh'):
+            return col
+        if kind == 'stripe' and int((y + 20) / 1.5) % 2:
+            return accent
+        if kind == 'plates' and int((y + 20) / 1.6) != int((y + 20.35) / 1.6):
+            return accent
+        if kind in ('waves', 'scales') and int((y + 20) / 2.0) % 3 == 0:
+            return accent
+        if kind == 'solid' and name.endswith('Mesh') and n[0] == 0:
+            return accent
+        return col
+    return fn
+
+
+def shoes_fn(base, accent, tall):
+    def fn(name, n, x, y, z, i, j, w, h):
+        if name in ('LegLeftMesh_2', 'LegRightMesh'):
+            if n == (1, -1):
+                return shade(base, 0.55)
+            return accent if y > -9.4 or y < -11.6 else base
+        if tall and name in ('LegLeftMesh', 'LegRightMesh_1'):
+            return accent if y > -6.7 else base
+        return None
+    return fn
+
+
+# ---------------------------------------------------------------- アトラスの空きセルへ
+ATLAS_RE = re.search(r'ATLAS_B64="([^"]+)"', s)
+atl = Image.open(io.BytesIO(base64.b64decode(ATLAS_RE.group(1)))).convert('RGBA')
+CELLS = json.JSONDecoder().raw_decode(s[s.index('"CELLS":') + 8:])[0]
+used = {tuple(v) for v in CELLS.values()}
+for m in re.finditer(r'Object\.assign\(CELLS,(\{[^}]*\})\)', s):
+    used |= {tuple(v) for v in json.loads(m.group(1)).values()}
+N = atl.width // 64
+NEW = {}
+
+
+def put(newid, img):
+    for y in range(N - 2, -1, -1):
+        for x in range(N - 2, -1, -1):
+            if (x, y) not in used and atl.crop((x * 64, y * 64, x * 64 + 64, y * 64 + 64)).getchannel('A').getbbox() is None:
+                used.add((x, y))
+                atl.paste(img, (x * 64, y * 64))
+                NEW[newid] = [x, y]
+                return
+    raise SystemExit('空きセルなし')
+
+
+LEGS = ['LegLeftMesh', 'LegRightMesh', 'LegLeftMesh_1', 'LegRightMesh_1', 'LegLeftMesh_2', 'LegRightMesh_2']
+ARMS = ['ArmLeftMesh', 'ArmLeftMesh_1', 'ArmLeftMesh_2', 'ArmRightMesh', 'ArmRightMesh_1', 'ArmRightMesh_2']
+
+# ================================================================ 動くパーツ(Mythic Beasts)
+# 動き: G(段, 箱…)。段は外側から順に掛かる。piv=軸(px)、rot=振れ幅(度)、bias=ふだんの傾き(度)、pos=上下左右の振れ(px)、
+#       scl=のびちぢみ、per=1周の秒数、ph=ずれ(0〜1)、shape=sin / flap(ゆっくり開いてすばやく閉じる)/ twitch(ときどきぴくっ)
+def G(stages, *boxes):
+    return ('G', stages if isinstance(stages, list) else [stages], list(boxes))
+
+
+def ST(piv, rot=(0, 0, 0), per=2.0, ph=0.0, shape='sin', bias=(0, 0, 0), pos=(0, 0, 0), scl=(0, 0, 0)):
+    return dict(piv=list(piv), rot=list(rot), per=per, ph=ph, shape=shape, bias=list(bias), pos=list(pos), scl=list(scl))
+
+
+HAT = {}
+BACK = {}
+
+# ---- Ember(Little Dragon): 角は止まり、背中の翼がゆっくり羽ばたく
+GR, GR2, OR, OR2, CR = '#2f7a46', '#235c35', '#ef8a3c', '#c9602a', '#f6d98a'
+HAT['drake'] = [cap(8.9, 9.8, GR2, 4.85), B(-1.0, 9.8, -2.6, 1.0, 11.4, -0.6, GR)]
+for sx in (-1, 1):
+    HAT['drake'] += [B(sx * 2.2, 8.8, -0.6, sx * 4.2, 11.0, 1.4, CR), B(sx * 2.4, 10.8, -1.5, sx * 4.0, 13.0, 0.3, CR), B(sx * 2.6, 12.6, -2.5, sx * 3.6, 14.6, -0.8, '#e0b85a')]
+HAT['drake'] += [B(-0.8, 9.8 + 0.0, -3.4 + 0.0, 0.8, 11.0, -2.0, GR2), B(-0.7, 9.8, 0.0, 0.7, 10.8, 1.4, GR2)]
+BACK['drake'] = [B(-0.8, 1.0, -2.8, 0.8, 9.6, -2.0, GR2)] + [B(-0.7, 1.4 + k * 2.5, -3.5, 0.7, 2.6 + k * 2.5, -2.7, GR) for k in range(4)]
+for sx in (1, -1):
+    base_st = ST((sx * 1.2, 8.6, -2.7), rot=(0, sx * 5, sx * 17), bias=(0, 0, sx * 30), per=3.2, shape='flap')
+    tip_st = ST((sx * 8.7, 8.2, -2.8), rot=(0, 0, sx * 20), bias=(0, 0, sx * 8), per=3.2, ph=0.1, shape='flap')
+    BACK['drake'] += [
+        G(base_st, B(sx * 0.9, 7.8, -3.5, sx * 8.9, 9.5, -2.4, GR), B(sx * 1.2, 1.2, -3.1, sx * 4.6, 7.8, -2.8, OR), B(sx * 4.6, 2.8, -3.1, sx * 8.9, 7.8, -2.8, OR2),
+          B(sx * 4.4, 1.2, -3.2, sx * 5.0, 7.8, -2.7, GR2)),
+        G([base_st, tip_st], B(sx * 8.7, 7.6, -3.4, sx * 15.8, 9.2, -2.5, GR), B(sx * 8.7, 3.8, -3.1, sx * 15.0, 7.6, -2.8, OR), B(sx * 8.7, 3.2, -3.2, sx * 9.3, 7.8, -2.7, GR2),
+          B(sx * 11.9, 3.8, -3.2, sx * 12.5, 7.8, -2.7, GR2), B(sx * 14.4, 4.4, -3.2, sx * 15.0, 7.8, -2.7, GR2), B(sx * 14.8, 8.4, -3.6, sx * 16.6, 11.0, -2.3, CR))]
+
+# ---- Ignis(Phoenix): 背中の羽は止まり、頭の炎の冠がゆらめく
+HAT['phoenix'] = [cap(8.7, 9.7, '#f2c53a', 4.95), B(-0.8, 9.0, 4.95, 0.8, 10.0, 5.25, '#d83a2a')]
+ring = [(-3.7, 0.4, 5.4), (-2.4, 3.2, 6.4), (-0.5, 4.2, 7.6), (1.6, 3.6, 6.2), (3.4, 1.2, 5.0), (3.0, -2.2, 4.4), (-3.2, -2.4, 4.0)]
+for i, (cx, cz, h) in enumerate(ring):
+    fl = ST((cx, 9.7, cz), rot=(6, 0, 9 if i % 2 else -9), per=0.95 + 0.07 * (i % 3), ph=i * 0.17, scl=(0, 0.14, 0))
+    HAT['phoenix'].append(G(fl, B(cx - 1.0, 9.7, cz - 1.0, cx + 1.0, 9.7 + h * 0.5, cz + 1.0, '#d9331c'), B(cx - 0.7, 9.7 + h * 0.5, cz - 0.7, cx + 0.7, 9.7 + h * 0.82, cz + 0.7, '#ff8a1f'),
+                            B(cx - 0.4, 9.7 + h * 0.82, cz - 0.4, cx + 0.4, 9.7 + h, cz + 0.4, '#ffe070')))
+BACK['phoenix'] = [B(-4.3, 8.4, -2.4, 4.3, 10.6, -2.0, '#d9331c')]
+for rz, c1, c2, ln in ((-28, '#d9331c', '#ff8a1f', 11.0), (-12, '#ff8a1f', '#ffe070', 13.0), (0, '#d9331c', '#ff8a1f', 14.5), (12, '#ff8a1f', '#ffe070', 13.0), (28, '#d9331c', '#ff8a1f', 11.0)):
+    BACK['phoenix'] += [B(-1.0, 2.0 - ln * 0.6, -3.6, 1.0, 2.0, -2.5, c1, rz, (0, 2.0, 0)), B(-0.7, 2.0 - ln, -3.7, 0.7, 2.0 - ln * 0.6, -2.6, c2, rz, (0, 2.0, 0))]
+
+# ---- Stella(Unicorn): 角は止まり、背中のたてがみが波のようにゆれる
+HAT['unicorn'] = [cap(8.9, 9.6, '#fff6ff', 4.8), B(-1.1, 9.6, 0.6, 1.1, 11.6, 2.8, '#fff6ff'), B(-0.9, 11.6, 0.8, 0.9, 13.2, 2.6, '#ffc4de'), B(-0.7, 13.2, 1.0, 0.7, 14.8, 2.4, '#fff6ff'),
+                  B(-0.5, 14.8, 1.2, 0.5, 16.2, 2.2, '#ffc4de'), B(-0.3, 16.2, 1.4, 0.3, 17.4, 2.0, '#f6d35a')]
+for sx in (-1, 1):
+    HAT['unicorn'] += [B(sx * 2.4, 9.4, -2.2, sx * 4.2, 12.4, -0.8, '#fff6ff', sx * 14, (sx * 3.3, 9.4, 0)), B(sx * 2.9, 9.6, -1.9, sx * 3.7, 11.6, -1.1, '#ffb0d0', sx * 14, (sx * 3.3, 9.4, 0))]
+MANE = ['#f78fb8', '#c79af5', '#7fd6f2', '#8ee6b6']
+BACK['unicorn'] = [B(-4.4, 10.4, -2.4, 4.4, 12.0, -1.6, '#f78fb8')]
+for i, (x, c) in enumerate(zip((-3.0, -1.0, 1.0, 3.0), MANE)):
+    stages = []
+    for k in range(3):
+        stages.append(ST((x, 11.2 - 4.0 * k, -2.5), rot=(3, 0, 5), per=2.6, ph=0.1 * k + 0.07 * i, bias=(0, 0, 0)))
+        BACK['unicorn'].append(G(list(stages), B(x - 1.0, 11.2 - 4.0 * (k + 1) - (0.0 if k < 2 else 1.2), -3.7, x + 1.0, 11.2 - 4.0 * k + 0.5, -2.3, c if k != 1 else shade(c, 0.9))))
+
+# ---- Wisp(Ghost): 帽子は止まり、背中の竿からさげたランタンがふわふわゆれる
+HAT['ghost'] = [cap(8.9, 10.2, '#e9ecff', 5.1), B(-3.6, 10.2, -3.6, 3.6, 11.8, 3.6, '#e9ecff'), B(-2.2, 11.8, -2.2, 2.2, 13.4, 2.2, '#dfe3fb'), B(-0.9, 13.4, -2.6, 0.9, 15.0, -0.8, '#e9ecff'),
+                B(-3.9, 8.9, 4.2, -2.6, 10.0, 5.2, '#b9c0ea'), B(2.6, 8.9, 4.2, 3.9, 10.0, 5.2, '#b9c0ea')]
+PL, LF = '#5a4a6a', '#4a3f5e'
+BACK['ghost'] = [B(1.6, -1.0, -3.7, 2.8, 10.2, -2.7, PL), B(1.6, 9.0, -6.2, 2.8, 10.2, -2.7, PL), B(1.6, 9.0, -6.2, 2.8, 21.4, -5.2, PL), B(1.6, 20.2, -6.2, 8.4, 21.4, -5.2, PL),
+                 B(1.2, 4.0, -4.0, 3.2, 5.0, -2.4, LF), B(-4.0, 8.4, -2.4, 4.0, 9.6, -2.0, '#e9ecff')]
+DZ = -2.5
+BACK['ghost'].append(G(ST((7.6, 20.2, -5.7), rot=(7, 0, 11), per=2.4, pos=(0, 0.7, 0)),
+                       B(7.2, 17.6, -3.5 + DZ, 8.0, 20.2, -2.9 + DZ, '#8b84a0'), B(5.8, 16.4, -4.7 + DZ, 9.4, 17.6, -1.7 + DZ, LF), B(6.2, 12.0, -4.3 + DZ, 9.0, 16.4, -2.1 + DZ, '#ffd861'),
+                       B(6.9, 13.2, -3.7 + DZ, 8.3, 15.4, -2.7 + DZ, '#fff3b0'), B(5.8, 11.0, -4.7 + DZ, 9.4, 12.0, -1.7 + DZ, LF), B(6.1, 12.0, -4.4 + DZ, 6.5, 16.4, -2.0 + DZ, LF),
+                       B(8.7, 12.0, -4.4 + DZ, 9.1, 16.4, -2.0 + DZ, LF)))
+
+# ---------------------------------------------------------------- キャラの定義(肌が公式のキャラ: Ignis, Stella。Ember と Wisp の肌は専用)
+def C(key, name, skin, hair, eyes, top, legs, shoes):
+    return dict(key=key, name=name, skin=skin, hair=hair, eyes=eyes, top=top, legs=legs, shoes=shoes)
+
+
+def H(col, light, fringe, side=3.0, back=1.0, brow=None):
+    return dict(col=col, light=light, fringe=fringe, side=side, back=back, brow=brow or col)
+
+
+CH = [
+    C('drake', 'Ember', 'skin_pk_drake', H('#2e7d4f', '#5fae5a', 'spikes', 4.0, 2.0, '#1d4f32'), ('basic', '#e0b030'),
+      ('scales', '#3f9a58', '#2f7a46', '#e8f0b0'), ('scales', '#3a8c52', '#2f7a46'), ('#2f7a46', '#f6d98a')),
+    C('phoenix', 'Ignis', 'skin_0_12', H('#c92f1a', '#ff8a1f', 'swoop', 1.0, -2.5, '#8a1d10'), ('basic', '#d98a1c'),
+      ('drip', '#b8281a', '#ff8a1f', '#ffe070'), ('solid', '#8a1d10', '#ff8a1f'), ('#f2c53a', '#8a1d10')),
+    C('unicorn', 'Stella', 'skin_0_22', H('#f6a8d0', '#ffd0e8', 'bangs', 0.5, 1.5, '#d878a8'), ('center', '#8a5ad6'),
+      ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
+    C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
+      ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
+]
+OFFICIAL_FACE = {'phoenix': ('eyes_0_3', 'eyebrows_3_2'), 'unicorn': ('eyes_2_1', 'eyebrows_2_0'), 'drake': ('eyes_5_4', 'eyebrows_2_2'), 'ghost': ('eyes_0_0', 'eyebrows_3_0')}
+
+ATT, ATTEX = {}, {}
+
+
+def build(aid, boxes, dest, node):
+    if not boxes:
+        return
+    stat = [b for b in boxes if b[0] != 'G']
+    groups = [b for b in boxes if b[0] == 'G']
+    allb = stat + [b for g in groups for b in g[2]]
+    pal = Pal({c: c for c in sorted({b[6] for b in allb})})
+
+    def mesh(bs):
+        m = Mesh(pal)
+        for x0, y0, z0, x1, y1, z1, c, rz, piv in bs:
+            lo, hi = (min(x0, x1), min(y0, y1), min(z0, z1)), (max(x0, x1), max(y0, y1), max(z0, z1))
+            m.box(lo, hi, c, xf=rot('z', rz, piv=piv)) if rz else m.box(lo, hi, c)
+        return {'dest': dest, 'node': node, 'texName': aid + '_tex', 'pos': [round(v, 5) for v in m.pos], 'uv': [round(v, 5) for v in m.uv], 'idx': m.idx}
+    parts = [mesh(stat)] if stat else []
+    for _, stages, bs in groups:
+        p = mesh(bs)
+        p['anim'] = stages
+        parts.append(p)
+    ATT[aid] = {'parts': parts}
+    ATTEX[aid + '_tex'] = pal.png()
+
+
+for c in CH:
+    build('hat_pk_' + c['key'], HAT[c['key']], 'Head', 'HeadMesh')
+    build('back_pk_' + c['key'], BACK[c['key']], 'TorsoNode', 'BodyMesh_back')
+
+# ---------------------------------------------------------------- 専用の肌(Ember: ウロコの緑 / Wisp: 青白いおばけ)
+def drake_skin(name, n, x, y, z, i, j, w, h):
+    k = n[0]
+    u = z if k == 0 else x
+    v = z if k == 1 else y
+    base = '#5fae5a'
+    if name == 'BodyMesh' and n == (2, 1) and abs(x) < 2.7 and y < 9.4:
+        return '#e4eeaa' if int(y * 0.7) % 2 == 0 else '#cfe08e'
+    if name.startswith('Head') and n == (2, 1) and y < 2.2:
+        return '#e4eeaa'
+    return shade(base, 0.94 if (int(u // 2) + int(v // 2)) % 2 else 1.0)
+
+
+def ghost_skin(name, n, x, y, z, i, j, w, h):
+    if name.startswith('Head') and n == (2, 1) and abs(abs(x) - 2.6) < 0.9 and 1.6 < y < 2.8:
+        return '#f3d4ea'
+    return shade('#dbe3ff', 0.96 if (int(x * 0.5) + int(y * 0.5)) % 3 == 0 else 1.0)
+
+
+SKIN_FN = {'skin_pk_drake': drake_skin, 'skin_pk_ghost': ghost_skin}
+SKIN_IMG = {}
+PRESETS = {}
+for c in CH:
+    k, h, (es, ec) = c['key'], c['hair'], c['eyes']
+    if c['skin'] in SKIN_FN:
+        SKIN_IMG[k] = paint(['HeadMesh', 'BodyMesh'] + ARMS + LEGS, SKIN_FN[c['skin']])
+        put(c['skin'], SKIN_IMG[k])
+    else:
+        assert c['skin'] in CELLS
+    put('head_pk_' + k, paint(['HeadMesh_1'], hair_fn(h)))
+    put('body_pk_' + k, paint(['BodyMesh'] + ARMS, top_fn(*c['top'])))
+    put('legs_pk_' + k, paint(['BodyMesh'] + LEGS, legs_fn(*c['legs'])))
+    put('shoes_pk_' + k, paint(LEGS, shoes_fn(*c['shoes'], k in ('phoenix', 'drake'))))
+    eid, bid = OFFICIAL_FACE[k]
+    assert eid in CELLS and bid in CELLS, (k, eid, bid)
+    PRESETS['pk_' + k] = {'skin': c['skin'], 'head': 'head_pk_' + k, 'eyebrows': bid, 'eyes': eid, 'hat': 'hat_pk_' + k, 'back': 'back_pk_' + k,
+                          'body': 'body_pk_' + k, 'legs': 'legs_pk_' + k, 'shoes': 'shoes_pk_' + k}
+
+
+# ---- 部品サムネ用の灰色の人形(公式の見本に合わせて、頭だけ・手だけ・足だけ)
+def grey_head(name, n, x, y, z, i, j, w, h):
+    if n == (2, 1) and 5.25 <= y < 6.75:
+        return '#a9acb2'
+    if n == (2, 1) and y < 2.4 and abs(x) > 2.2:
+        return '#c0c3c8'
+    if n == (1, 1):
+        return '#c0c3c8' if abs(x) < 2.4 and abs(z) < 2.4 else '#b7babf'
+    return '#b4b7bd'
+
+
+put('skin_pk_greyhead', paint(['HeadMesh'], grey_head))
+put('skin_pk_greyhands', paint(['ArmLeftMesh', 'ArmRightMesh_1'], lambda *a: '#b4b7bd'))
+put('skin_pk_greyfeet', paint(['LegLeftMesh_2', 'LegRightMesh'], lambda *a: '#b4b7bd'))
+mask = paint(['HeadMesh'], lambda *a: '#ffffff').getchannel('A')
+for k in ('drake',):                              # 顔の絵(チャットの札)用: 頭だけの肌
+    img = SKIN_IMG[k].copy()
+    img.putalpha(Image.composite(img.getchannel('A'), Image.new('L', (64, 64), 0), mask))
+    put('skin_pk_head_' + k, img)
+buf = io.BytesIO()
+atl.save(buf, 'PNG', optimize=True)
+s = s.replace(ATLAS_RE.group(1), base64.b64encode(buf.getvalue()).decode(), 1)
+s = s.replace('"CELLS":{', '"CELLS":{' + ','.join('"%s":%s' % (k, json.dumps(v)) for k, v in NEW.items()) + ',', 1)
+
+# ---- 動くパーツのしくみをビューアに足す(尻尾のほかにも、ATTACH の part に anim があれば動かす)
+ENGINE = r'''
+/* 動くパーツ(Mythic Beasts): part.anim = 段のリスト。外側の段から順に「軸へ移動 → 回す/のばす → 戻す」を掛ける。window.__clock があればその時刻で止める */
+function animAttach(aw,A){
+  const t=nowSec(),k=S/16;
+  for(const g of A){
+    const u=t/g.per+(g.ph||0),w=u*Math.PI*2;
+    let f=Math.sin(w);
+    if(g.shape==='flap')f=Math.sin(w)+0.28*Math.sin(2*w-0.6);
+    else if(g.shape==='twitch'){const q=((u%1)+1)%1;f=q<0.14?Math.sin(q/0.14*Math.PI):0;}
+    const r=g.rot,b=g.bias,p=g.pos,c=g.scl,v=g.piv;
+    aw=M4Mul(aw,M4T((v[0]+p[0]*f)*k,(v[1]+p[1]*f)*k,(v[2]+p[2]*f)*k));
+    aw=M4Mul(aw,M4Euler((b[0]+r[0]*f)*RAD,(b[1]+r[1]*f)*RAD,(b[2]+r[2]*f)*RAD));
+    if(c[0]||c[1]||c[2])aw=M4Mul(aw,M4Scale3(1+c[0]*f,1+c[1]*f,1+c[2]*f));
+    aw=M4Mul(aw,M4T(-v[0]*k,-v[1]*k,-v[2]*k));
+  }
+  return aw;
+}
+'''
+for a, b in (('chainPath:p.chainPath,', 'chainPath:p.chainPath,anim:p.anim,'), ('drawAttachMesh(cid,pi,aw);', 'if(p.anim)aw=animAttach(aw,p.anim);drawAttachMesh(cid,pi,aw);')):
+    assert s.count(a) == 1, a
+    s = s.replace(a, b)
+
+# ---- ランクの見本ボタン(元のビューアが持っているものだけ)
+a = 'const attachBufs={},attachTexes={},attachImg={};'
+assert s.count(a) == 1
+s = s.replace(a, 'Object.assign(MODEL_DATA.ATTACHTEX,' + json.dumps(ATTEX) + ');Object.assign(ATTACH,' + json.dumps(ATT) + ');Object.assign(MODEL_DATA.PRESETS,' + json.dumps(PRESETS) + ');  /* Mythic Beasts */\n' + ENGINE + a)
+
+
+# ---- パックのエモート
+def tr(d):
+    return {str(k): v for k, v in d.items()}
+
+
+def emo(name, length, bones):
+    return {'name': name, 'anim': {'loop': True, 'animation_length': length, 'bones': {b: {'rotation': tr(v)} for b, v in bones.items()}}}
+
+
+PEMO = {
+    'phoenixRise': emo('Phoenix Rise', 2.4, {
+        'LeftArm': {0.0: [0, 0, 20], 0.6: [0, 0, 150], 1.2: [0, 0, 165], 1.8: [0, 0, 150], 2.4: [0, 0, 20]},
+        'RightArm': {0.0: [0, 0, -20], 0.6: [0, 0, -150], 1.2: [0, 0, -165], 1.8: [0, 0, -150], 2.4: [0, 0, -20]},
+        'Head': {0.0: [0, 0, 0], 0.6: [-18, 0, 0], 1.2: [-22, 0, 0], 1.8: [-18, 0, 0], 2.4: [0, 0, 0]},
+        'TorsoNode': {0.0: [0, 0, 0], 0.6: [-6, 0, 0], 1.2: [-8, 0, 0], 1.8: [-6, 0, 0], 2.4: [0, 0, 0]},
+        'LeftLeg': {0.0: [0, 0, 4], 1.2: [0, 0, 10], 2.4: [0, 0, 4]}, 'RightLeg': {0.0: [0, 0, -4], 1.2: [0, 0, -10], 2.4: [0, 0, -4]}}),
+    'ghostFloat': emo('Ghost Float', 2.6, {
+        'LeftArm': {0.0: [-70, 0, 10], 1.3: [-82, 0, 16], 2.6: [-70, 0, 10]},
+        'RightArm': {0.0: [-70, 0, -10], 1.3: [-82, 0, -16], 2.6: [-70, 0, -10]},
+        'TorsoNode': {0.0: [0, 0, -7], 1.3: [0, 0, 7], 2.6: [0, 0, -7]},
+        'Head': {0.0: [8, 0, 6], 1.3: [8, 0, -6], 2.6: [8, 0, 6]},
+        'LeftLeg': {0.0: [10, 0, 2], 1.3: [-10, 0, 2], 2.6: [10, 0, 2]}, 'RightLeg': {0.0: [-10, 0, -2], 1.3: [10, 0, -2], 2.6: [-10, 0, -2]}}),
+}
+a = 'const EMOTES={'
+assert s.count(a) == 1
+s = s.replace(a, a + ','.join('%s:%s' % (json.dumps(k), json.dumps(v)) for k, v in PEMO.items()) + ',')
+a = "jesterDance:'道化のダンス',shiver:'ふるえる',snowAngel:'スノーエンジェル'};"
+assert s.count(a) == 1
+s = s.replace(a, a[:-2] + ",\n  phoenixRise:'不死鳥のはばたき',ghostFloat:'おばけふわふわ'};")
+s = s.replace('Ultra + Mega + Hatchling + Emotes', 'Ultra + Mega + Hatchling + Mythic Beasts + Emotes')
+open(OUT, 'w', encoding='utf-8', newline='').write(s)
+print('mythic ok', len(CH), 'cells', len(NEW))
+json.dump({'chars': [[c['key'], c['name']] for c in CH], 'presets': PRESETS}, open(os.path.join(HERE, 'packs.json'), 'w'))

@@ -180,3 +180,21 @@ bloxd.io/store のパック(High Society / Bee / Medieval)をお手本に、オ�
 - キャラの白いふちは細く(`outline` は 2px、一覧は `MaxFilter(7)`)
 - 右上の gem は 99,999。画面に本人のアカウント名を出さない(Arthur に置き換える)
 - 既存の作品のキャラをそのまま写さない。オリジナルで作る
+
+
+## 動くパーツ付きのスキンパック Mythic Beasts(2026-12-04 追加)
+公式の Wild Spirits のように、1キャラに1つ「動くパーツ」がある4キャラのパック(Ember=翼がはばたく / Ignis=炎の冠がゆらめく / Stella=たてがみが波のようにゆれる / Wisp=ランタンがゆれる)。名前・値段・数字はすべて想像。お手本: `examples/mythic/`(ストア・詳細3枚・4人の一覧・動きの確認画像・動くビューア `skinviewer_mythic.html`)。
+
+### 動くパーツのしくみ(ビューア側)
+- それまでビューアで動くのは尻尾(`anim:"tail"` の関節の波)だけだった。`gen_wild_parts.py` がビューアに `animAttach` を足し、ATTACH の part に `anim`(段のリスト)があれば動かす。外側の段から順に「軸へ移動 → 回す/のばす → 戻す」を掛けるので、段を重ねると翼の先やたてがみの毛先が遅れてついてくる。
+- 段の指定: `ST(piv=軸(px), rot=振れ幅(度), bias=ふだんの傾き, pos=上下左右の振れ(px), scl=のびちぢみ, per=1周の秒数, ph=ずれ(0〜1), shape=sin|flap|twitch)`。パーツは `G(段, 箱…)` で作る(箱は `B(...)`。動かない箱はそのまま並べる)。
+- 時刻は `window.__clock`(秒)で止められる。ストア画面用の1コマは、見映えする時刻に止めて撮る(`capture_wild.js` の `CLOCK`)。
+- 向き: 胴・頭とも **+z が前、−z が後ろ**。背中のものは z=−2.4〜−3.7 に置く。**頭の後ろに髪の箱(z=−4.75)があるので、頭の高さに上げる背中のものは z<−5 に逃がす**(髪の長さ `H(..., side, back)` の back も効く)。
+
+### Linux(クラウド)での作り方
+Windows の Edge とビルトインブラウザの代わりに、Playwright の Chromium を使う。作業フォルダに `rank-skinviewer/skinviewer_ranks.html`(`examples/rank-skinviewer/` のコピー)と `mythic-preview/`(`tools/pack/` の `gen_wild_parts.py capture_wild.js build_wild.py build_lineup_wild.py shot.js partslib.py` + `renders/` に `assets/pack/*.html`)を置く。
+1. `SRC=.../rank-skinviewer/skinviewer_ranks.html OUT=.../rank-skinviewer/skinviewer_mythic.html python3 gen_wild_parts.py`(部品+動き+エモートを足したビューアと `packs.json`)
+2. `node capture_wild.js <ビューア> renders`(WebGL は `--use-angle=swiftshader`。受け口 recv.py / srv.py は要らない)
+3. `python3 build_wild.py`(ストア1枚+詳細3枚。`shot.js` が 3840×2160 で撮る)→ `python3 build_lineup_wild.py`
+4. 保存したストア HTML は bloxd.io の CSS・画像を読むので、ネットワークで `bloxd.io` と `cdn.bloxd.io` を許可しておく。
+- 決め事は上の「新キャラのスキンパック」と同じ。公式の「Animated」(フィルムのアイコン)に合わせ、詳細の上の札に「4 animated parts」を足した。画面の PNG は止めた1コマで、動きはビューアで見る。
