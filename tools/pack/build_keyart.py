@@ -1,13 +1,13 @@
 import random, math
 from PIL import Image, ImageDraw, ImageFilter
-d='/tmp/claude-0/s/000130688939/scratchpad/w/art4/'
+d='/tmp/claude-0/s/000130688939/scratchpad/w/art5/'
 W,H=3840,2160
 random.seed(7)
 def fig(k,h):
     im=Image.open(d+f'a_{k}.png').convert('RGBA'); im=im.crop(im.getbbox())
     return im.resize((round(im.width*h/im.height),h),Image.LANCZOS)
 # (key, height, centre x, bottom y)
-L=[('ghost',1200,1920,1180),('unicorn',1500,2750,1900),('drake',1500,1150,1900),('phoenix',1650,1950,2110)]
+L=[('ghost',1200,2300,1260),('unicorn',1700,3150,2120),('drake',1700,700,2060),('phoenix',1800,1850,2160)]
 cl=Image.new('RGBA',(W,H),(0,0,0,0))
 for k,h,cx,by in L:
     f=fig(k,h)

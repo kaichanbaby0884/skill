@@ -205,7 +205,7 @@ Windows の Edge とビルトインブラウザの代わりに、Playwright の 
 
 ### 集合キービジュアル(Mythic Beasts)と向きの統一(追加)
 - 4人は全員同じ向き(yaw 1.1、左向きの斜め立ち)にそろえる。たてがみは後方へ張り出す形に変更して、この向きでも見えるようにした。
-- 集合画像だけは正面(yaw 0.25)を向かせる。両腕を横へ広げるポーズにする。
+- 集合画像だけは向きをそろえず、全員がカメラ側を向く(中央 yaw 0、左の子は右へ、右の子は左へ少し振る。環境変数 YAWS に JSON で渡す)。両腕を横へ広げるポーズにして、キャラは大きく散らして配置する。
 - 集合画像は公式の Wild Spirits のように、4人を大きく重ねて寄せる構図にする。`tools/pack/capture_art.js`(deviceScaleFactor 3 で動きのあるポーズを撮影。ポーズは環境変数 POSE に JSON で渡す)と `tools/pack/build_keyart.py`(PIL で合成)を使う。
 - 出力は背景付きの `keyart_mythic.png` と、透過の `cluster_transparent.png`。
 - 腕の回転は x が前後(負で前に上がる)、z が横方向。
