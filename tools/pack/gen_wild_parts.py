@@ -1,5 +1,5 @@
 # 動くパーツ付きの新スキンパック Mythic Beasts(Ember / Ignis / Stella / Wisp、各1キャラ1つ動くパーツ)の部品をビューアに足す。絵はすべて箱と色から自作。
-import base64, io, json, os, re
+import base64, io, json, math, os, re
 from PIL import Image
 from partslib import Pal, Mesh, rot, hexrgb
 
@@ -325,22 +325,67 @@ for sx in (-1, 1):
     HAT['drake'] += [B(sx * 2.2, 8.8, -0.6, sx * 4.2, 11.0, 1.4, CR), B(sx * 2.4, 10.8, -1.5, sx * 4.0, 13.0, 0.3, CR), B(sx * 2.6, 12.6, -2.5, sx * 3.6, 14.6, -0.8, '#e0b85a')]
 HAT['drake'] += [B(-0.8, 9.8 + 0.0, -3.4 + 0.0, 0.8, 11.0, -2.0, GR2), B(-0.7, 9.8, 0.0, 0.7, 10.8, 1.4, GR2)]
 BACK['drake'] = [B(-0.8, 1.0, -2.8, 0.8, 9.6, -2.0, GR2)] + [B(-0.7, 1.4 + k * 2.5, -3.5, 0.7, 2.6 + k * 2.5, -2.7, GR) for k in range(4)]
-for sx in (1, -1):
-    base_st = ST((sx * 1.2, 8.6, -2.7), rot=(0, sx * 5, sx * 17), bias=(0, 0, sx * 30), per=3.2, shape='flap')
-    tip_st = ST((sx * 8.7, 8.2, -2.8), rot=(0, 0, sx * 20), bias=(0, 0, sx * 8), per=3.2, ph=0.1, shape='flap')
-    BACK['drake'] += [
-        G(base_st, B(sx * 0.9, 7.8, -3.5, sx * 8.9, 9.5, -2.4, GR), B(sx * 1.2, 1.2, -3.1, sx * 4.6, 7.8, -2.8, OR), B(sx * 4.6, 2.8, -3.1, sx * 8.9, 7.8, -2.8, OR2),
-          B(sx * 4.4, 1.2, -3.2, sx * 5.0, 7.8, -2.7, GR2)),
-        G([base_st, tip_st], B(sx * 8.7, 7.6, -3.4, sx * 15.8, 9.2, -2.5, GR), B(sx * 8.7, 3.8, -3.1, sx * 15.0, 7.6, -2.8, OR), B(sx * 8.7, 3.2, -3.2, sx * 9.3, 7.8, -2.7, GR2),
-          B(sx * 11.9, 3.8, -3.2, sx * 12.5, 7.8, -2.7, GR2), B(sx * 14.4, 4.4, -3.2, sx * 15.0, 7.8, -2.7, GR2), B(sx * 14.8, 8.4, -3.6, sx * 16.6, 11.0, -2.3, CR))]
+# 翼は、骨(上腕→ひじ→手首→3本の指)+指のあいだの膜(先がギザギザ)。背中に立てて広げ、肩を軸に「前後」へ振る(上下ではない)
+def wing_side(sx):
+    P = lambda x, y: (sx * x, y)
+    def bone(p0, ang, ln, th, c, z0=-3.95, z1=-2.55):        # p0 から ang 度の向きにのびる細い箱
+        x, y = p0
+        return B(sx * x, y - th / 2, z0, sx * (x + ln), y + th / 2, z1, c, sx * ang, (sx * x, y, 0))
+    def tip(p0, ang, ln):
+        a = math.radians(ang); return (p0[0] + ln * math.cos(a), p0[1] + ln * math.sin(a))
+    sh = (1.2, 9.2); el = tip(sh, 40, 7.5); wr = tip(el, -8, 8.5)
+    f1 = tip(wr, -30, 9.5); f2 = tip(wr, -62, 11.5); f3 = tip(wr, -96, 12.0)
+    mid = lambda p, q, t: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+    poly = [sh, el, wr, f1, mid(f1, f2, 0.45), mid(wr, mid(f1, f2, 0.5), 0.55), f2, mid(f2, f3, 0.45), mid(wr, mid(f2, f3, 0.5), 0.5), f3, (6.0, 1.6), (1.2, 2.2)]
+    poly = [(x, y) for x, y in poly]
+    def inside(x, y):
+        c = False
+        for i in range(len(poly)):
+            (x0, y0), (x1, y1) = poly[i], poly[i - 1]
+            if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+                c = not c
+        return c
+    inner, outer = [], []
+    for yy in range(0, 15):
+        run = None
+        for xx in range(0, 26):
+            ok = inside(xx + 0.5, yy + 0.5)
+            if ok and run is None:
+                run = xx
+            if (not ok or xx == 25) and run is not None:
+                end = xx if not ok else xx + 1
+                col = OR2 if (yy < 4 or (yy + run) % 7 == 0) else OR
+                for lo, hi, dst in ((run, min(end, 11), inner), (max(run, 11), end, outer)):
+                    if hi > lo:
+                        dst.append(B(sx * lo, yy, -3.55, sx * hi, yy + 1, -3.05, col))
+                run = None
+    bones_in = [bone(sh, 40, 7.5, 1.3, GR), bone(el, -8, 3.6, 1.2, GR)]
+    bones_out = [bone((el[0] + 3.5, el[1] - 0.5), -8, 5.2, 1.2, GR), B(sx * (wr[0] - 0.9), wr[1] - 1.0, -4.1, sx * (wr[0] + 0.9), wr[1] + 1.0, -2.4, GR2),
+                 bone(wr, -30, 9.5, 0.9, GR2), bone(wr, -62, 11.5, 0.9, GR2), bone(wr, -96, 12.0, 0.9, GR2),
+                 B(sx * (f1[0] - 0.5), f1[1] - 0.5, -3.9, sx * (f1[0] + 0.9), f1[1] + 0.9, -2.6, CR), B(sx * (f2[0] - 0.5), f2[1] - 0.5, -3.9, sx * (f2[0] + 0.9), f2[1] + 0.6, -2.6, CR)]
+    base = ST((sx * 1.2, 9.2, -3.2), rot=(0, sx * 24, 0), bias=(0, sx * 24, 0), per=3.2, shape='flap')
+    outr = ST((sx * 12.0, 12.0, -3.2), rot=(0, sx * 12, 0), bias=(0, sx * 6, 0), per=3.2, ph=0.07, shape='flap')
+    return [G(base, *(inner + bones_in)), G([base, outr], *(outer + bones_out))]
+
+
+BACK['drake'] += wing_side(1) + wing_side(-1)
 
 # ---- Ignis(Phoenix): 背中の羽は止まり、頭の炎の冠がゆらめく
 HAT['phoenix'] = [cap(8.7, 9.7, '#f2c53a', 4.95), B(-0.8, 9.0, 4.95, 0.8, 10.0, 5.25, '#d83a2a')]
-ring = [(-3.7, 0.4, 5.4), (-2.4, 3.2, 6.4), (-0.5, 4.2, 7.6), (1.6, 3.6, 6.2), (3.4, 1.2, 5.0), (3.0, -2.2, 4.4), (-3.2, -2.4, 4.0)]
+# 炎は先細りの4段。すき間なく重ねて、上ほど明るく透ける(#rrggbbaa)。根もとの揺れ+先の遅れで、しなって見える
+ring = [(-3.6, 0.0, 7.0), (-2.4, 3.2, 9.0), (0.0, 3.8, 8.0), (2.4, 3.2, 10.0), (3.6, 0.2, 7.5), (2.6, -3.0, 9.5), (-2.2, -3.0, 8.5),
+        (-1.0, 0.6, 13.0), (1.2, -0.8, 11.5)]
+FL = ('#ff5a1ae8', '#ff9a1fd4', '#ffd23fbe', '#ffdc5ac8')
 for i, (cx, cz, h) in enumerate(ring):
-    fl = ST((cx, 9.7, cz), rot=(6, 0, 9 if i % 2 else -9), per=(0.95, 1.9 / 1.5, 0.76)[i % 3], ph=i * 0.17, scl=(0, 0.14, 0))
-    HAT['phoenix'].append(G(fl, B(cx - 1.0, 9.7, cz - 1.0, cx + 1.0, 9.7 + h * 0.5, cz + 1.0, '#d9331c'), B(cx - 0.7, 9.7 + h * 0.5, cz - 0.7, cx + 0.7, 9.7 + h * 0.82, cz + 0.7, '#ff8a1f'),
-                            B(cx - 0.4, 9.7 + h * 0.82, cz - 0.4, cx + 0.4, 9.7 + h, cz + 0.4, '#ffe070')))
+    per = (0.95, 3.8 / 3, 0.76)[i % 3]
+    sway = ST((cx, 9.7, cz), rot=(7, 0, 10 if i % 2 else -10), per=per, ph=i * 0.17, scl=(0, 0.16, 0))
+    tip = ST((cx, 9.7 + h * 0.5, cz), rot=(14, 0, -22 if i % 2 else 22), per=per, ph=i * 0.17 + 0.18)
+    ys = (0, 0.30 * h, 0.58 * h, 0.82 * h, h)
+    hw = (1.2, 0.85, 0.52, 0.38)
+    segs = [B(cx - hw[k], 9.7 + ys[k], cz - hw[k], cx + hw[k], 9.7 + ys[k + 1], cz + hw[k], FL[k]) for k in range(4)]
+    HAT['phoenix'] += [G(sway, segs[0], segs[1]), G([sway, tip], segs[2], segs[3])]
+for i, (cx, cz) in enumerate(((-2.8, 1.0), (2.6, 2.2), (0.8, -2.2))):      # ふわっと昇る火の粉
+    HAT['phoenix'].append(G(ST((cx, 9.7, cz), pos=(0.6, 3.2, 0), per=1.9, ph=i * 0.33, shape='twitch'), B(cx - 0.4, 17.5 + i, cz - 0.4, cx + 0.4, 18.3 + i, cz + 0.4, '#ffd060c8')))
 BACK['phoenix'] = [B(-4.3, 8.4, -2.4, 4.3, 10.6, -2.0, '#d9331c')]
 for rz, c1, c2, ln in ((-28, '#d9331c', '#ff8a1f', 11.0), (-12, '#ff8a1f', '#ffe070', 13.0), (0, '#d9331c', '#ff8a1f', 14.5), (12, '#ff8a1f', '#ffe070', 13.0), (28, '#d9331c', '#ff8a1f', 11.0)):
     BACK['phoenix'] += [B(-1.0, 2.0 - ln * 0.6, -3.6, 1.0, 2.0, -2.5, c1, rz, (0, 2.0, 0)), B(-0.7, 2.0 - ln, -3.7, 0.7, 2.0 - ln * 0.6, -2.6, c2, rz, (0, 2.0, 0))]

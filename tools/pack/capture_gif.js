@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const fs=require('fs');
 const [,,viewer,out]=process.argv;
 const LOOP={drake:3.2,phoenix:3.8,unicorn:2.6,ghost:2.4};
-const CAM={drake:{yaw:2.4,ty:42,dist:150},phoenix:{yaw:0.3,ty:44,dist:140},unicorn:{yaw:2.4,ty:42,dist:150},ghost:{yaw:2.4,ty:42,dist:150}};
+const CAM={drake:{yaw:2.2,ty:42,dist:150},phoenix:{yaw:0.3,ty:44,dist:140},unicorn:{yaw:2.4,ty:42,dist:150},ghost:{yaw:2.4,ty:42,dist:150}};
 const FPS=20;
 (async()=>{fs.mkdirSync(out,{recursive:true});
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});

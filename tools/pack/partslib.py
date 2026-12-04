@@ -16,6 +16,7 @@ class Pal:
     def __init__(self, colours):
         self.names = list(colours)
         self.cols = [hexrgb(colours[n]) for n in self.names]
+        self.al = [int(colours[n].lstrip('#')[6:8], 16) if len(colours[n].lstrip('#')) == 8 else 255 for n in self.names]   # 8桁(#rrggbbaa)なら半透明
 
     def uv(self, name, shade):
         i = self.names.index(name)
@@ -30,7 +31,7 @@ class Pal:
                 col = tuple(max(0, min(255, int(v * k))) for v in c)
                 for x in range(8):
                     for y in range(8):
-                        px[i * 8 + x, sh * 8 + y] = col + (255,)
+                        px[i * 8 + x, sh * 8 + y] = col + (self.al[i],)
         b = io.BytesIO()
         im.save(b, 'PNG', optimize=True)
         return base64.b64encode(b.getvalue()).decode()
