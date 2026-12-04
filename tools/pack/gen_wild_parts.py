@@ -356,7 +356,7 @@ for i, (x, c) in enumerate(zip((-3.0, -1.0, 1.0, 3.0), MANE)):
     stages = []
     for k in range(3):
         stages.append(ST((x, 11.2 - 4.0 * k, -2.5), rot=(3, 0, 5), per=2.6, ph=0.1 * k + 0.07 * i, bias=(0, 0, 0)))
-        BACK['unicorn'].append(G(list(stages), B(x - 1.0, 11.2 - 4.0 * (k + 1) - (0.0 if k < 2 else 1.2), -3.7, x + 1.0, 11.2 - 4.0 * k + 0.5, -2.3, c if k != 1 else shade(c, 0.9))))
+        BACK['unicorn'].append(G(list(stages), B(x - 1.0, 11.2 - 4.0 * (k + 1) - (0.0 if k < 2 else 1.2), -4.6 - 2.6 * k, x + 1.0, 11.2 - 4.0 * k + 0.5, -2.3 - 2.6 * k, c if k != 1 else shade(c, 0.9))))
 
 # ---- Wisp(Ghost): 帽子は止まり、背中の竿からさげたランタンがふわふわゆれる
 HAT['ghost'] = [cap(8.9, 10.2, '#e9ecff', 5.1), B(-3.6, 10.2, -3.6, 3.6, 11.8, 3.6, '#e9ecff'), B(-2.2, 11.8, -2.2, 2.2, 13.4, 2.2, '#dfe3fb'), B(-0.9, 13.4, -2.6, 0.9, 15.0, -0.8, '#e9ecff'),

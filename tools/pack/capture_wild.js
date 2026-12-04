@@ -4,10 +4,10 @@ const {chromium} = require('playwright'); const fs = require('fs');
 const [, , viewer, out] = process.argv;
 const CLOCK = {drake: 0.55, phoenix: 0.3, unicorn: 0.7, ghost: 0.6};          // 動くパーツが見映えする時刻
 const P = {   // 公式の Wild Spirits と同じく、棒立ち。動くパーツが見えるよう斜めに立たせる(yaw)
-  drake:   [1.0,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の翼
-  phoenix: [0.75, {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 頭の炎の冠
-  unicorn: [1.8,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中のたてがみ
-  ghost:   [0.9,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の竿のランタン
+  drake:   [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の翼
+  phoenix: [1.1, {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 頭の炎の冠
+  unicorn: [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中のたてがみ
+  ghost:   [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の竿のランタン
 };
 const names = Object.keys(P);
 (async () => {

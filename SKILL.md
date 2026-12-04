@@ -202,3 +202,9 @@ Windows の Edge とビルトインブラウザの代わりに、Playwright の 
 - **Player タブ > Characters(カスタマイズ画面)**: こちらは4人セットで並ぶ(Y2K / Spring / Astro / High Society / Bee / Medieval / Wild Spirits …、それぞれ名前と「View in Store」ボタン、未所持は鍵つき)。`node save_player.js renders/player_chars_en.html` で公式を保存し、`python3 build_player.py` で公式の Wild Spirits の枠を Mythic Beasts のセットに置き換える(依頼で、公式の Wild Spirits は画面から消した。ストアの Characters 欄でも、Kitsune / Sharky / White Fang / Teddy のカードを消して、Mythic Beasts の4人を先頭に並べている)(`examples/mythic/player_chars.png`)。右のプレイヤー像は名前の札ごと1枚の絵なので、札を描き直して Arthur にしている。公式は https://bloxd.io/store を開いて上のタブの Player を押すと見られる。
 - **ポーズ(依頼で直されたもの)**: 動くパーツ付きのキャラは、公式の Wild Spirits と同じく**棒立ち**で、**動くパーツが見えるよう斜めに立たせる**(歩く・首をかしげるなどのポーズは付けない)。`capture_wild.js` の `P` に角度(yaw)を持たせてある: Ember 1.0(背中の翼)/ Ignis 0.75(頭の炎の冠)/ Stella 1.8(背中のたてがみ。後ろ寄りでないと見えない)/ Wisp 0.9(背中の竿のランタン)。新しいキャラを足すときは、候補の角度を並べて撮って、顔と動くパーツがいちばん見える角度を選ぶ。
 - 公式の「Animated」(フィルムのアイコン)の札とカードの角のバッジは、公式のものをそのまま使う。画面の PNG は止めた1コマで、動きはビューアで見る。
+
+### 集合キービジュアル(Mythic Beasts)と向きの統一(追加)
+- 4人は全員同じ向き(yaw 1.1、左向きの斜め立ち)にそろえる。たてがみは後方へ張り出す形に変更して、この向きでも見えるようにした。
+- 集合画像は公式の Wild Spirits のように、4人を大きく重ねて寄せる構図にする。`tools/pack/capture_art.js`(deviceScaleFactor 3 で動きのあるポーズを撮影。ポーズは環境変数 POSE に JSON で渡す)と `tools/pack/build_keyart.py`(PIL で合成)を使う。
+- 出力は背景付きの `keyart_mythic.png` と、透過の `cluster_transparent.png`。
+- 腕の回転は x が前後(負で前に上がる)、z が横方向。
