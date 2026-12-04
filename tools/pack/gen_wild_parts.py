@@ -376,18 +376,17 @@ HAT['phoenix'] = [cap(8.7, 9.7, '#f2c53a', 4.95), B(-0.8, 9.0, 4.95, 0.8, 10.0, 
 ring = [(-3.6, 0.0, 7.0), (-2.4, 3.2, 9.0), (0.0, 3.8, 8.0), (2.4, 3.2, 10.0), (3.6, 0.2, 7.5), (2.6, -3.0, 9.5), (-2.2, -3.0, 8.5),
         (-1.0, 0.6, 13.0), (1.2, -0.8, 11.5)]
 FL = ('#ff5a1ae8', '#ff9a1fd4', '#ffd23fbe', '#ffdc5ac8')
-# 炎はみんな同じ周期でそろって揺れる(ずれはほんの少しだけ=波がわたるくらい)。全体のゆっくりした揺れ+根もと+先の遅れ
-whole = ST((0, 9.7, 0), rot=(3, 0, 4), per=1.9)
+# 炎: ゆっくりやわらかく、根もとから先へ向かって揺れる(激しく振らない)。高さがちらちら伸び縮みして、炎らしく見せる
+whole = ST((0, 9.7, 0), rot=(1.5, 0, 2.0), per=1.9)
 for i, (cx, cz, h) in enumerate(ring):
     ph = i * 0.03
-    sway = ST((cx, 9.7, cz), rot=(5, 0, 8), per=0.95, ph=ph, scl=(0, 0.1, 0))
-    tip = ST((cx, 9.7 + h * 0.5, cz), rot=(8, 0, 14), per=0.95, ph=ph + 0.12)
+    flick = ST((cx, 9.7, cz), scl=(0, 0.10, 0), per=0.475, ph=i * 0.13)
+    sway = ST((cx, 9.7, cz), rot=(2.0, 0, 3.0), per=0.95, ph=ph)
+    tip = ST((cx, 9.7 + h * 0.5, cz), rot=(3.0, 0, 5.0), per=0.95, ph=ph + 0.1)
     ys = (0, 0.30 * h, 0.58 * h, 0.82 * h, h)
     hw = (1.2, 0.85, 0.52, 0.38)
     segs = [B(cx - hw[k], 9.7 + ys[k], cz - hw[k], cx + hw[k], 9.7 + ys[k + 1], cz + hw[k], FL[k]) for k in range(4)]
-    HAT['phoenix'] += [G([whole, sway], segs[0], segs[1]), G([whole, sway, tip], segs[2], segs[3])]
-for i, (cx, cz) in enumerate(((-2.8, 1.0), (2.6, 2.2), (0.8, -2.2))):      # ふわっと昇る火の粉
-    HAT['phoenix'].append(G(ST((cx, 9.7, cz), pos=(0.6, 3.2, 0), per=1.9, ph=i * 0.33, shape='twitch'), B(cx - 0.4, 17.5 + i, cz - 0.4, cx + 0.4, 18.3 + i, cz + 0.4, '#ffd060c8')))
+    HAT['phoenix'] += [G([whole, flick, sway], segs[0], segs[1]), G([whole, flick, sway, tip], segs[2], segs[3])]
 BACK['phoenix'] = [B(-4.3, 8.4, -2.4, 4.3, 10.6, -2.0, '#d9331c')]
 for rz, c1, c2, ln in ((-28, '#d9331c', '#ff8a1f', 11.0), (-12, '#ff8a1f', '#ffe070', 13.0), (0, '#d9331c', '#ff8a1f', 14.5), (12, '#ff8a1f', '#ffe070', 13.0), (28, '#d9331c', '#ff8a1f', 11.0)):
     BACK['phoenix'] += [B(-1.0, 2.0 - ln * 0.6, -3.6, 1.0, 2.0, -2.5, c1, rz, (0, 2.0, 0)), B(-0.7, 2.0 - ln, -3.7, 0.7, 2.0 - ln * 0.6, -2.6, c2, rz, (0, 2.0, 0))]

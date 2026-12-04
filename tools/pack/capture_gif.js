@@ -15,7 +15,7 @@ const rs=[...document.getElementById('tagRanks').children];for(const r of ['deve
 const nm=document.getElementById('tagName');nm.value='Arthur';nm.dispatchEvent(new Event('input',{bubbles:true}));
 const df=document.querySelector('#tagColours button[data-c=default]');df&&df.click();
 for(const n of Object.keys(tgt)){tgt[n]=[0,0,0];cur[n]=[0,0,0];} cur.RightArm=[0,0,-4];cur.LeftArm=[0,0,4];tgt.RightArm=[0,0,-4];tgt.LeftArm=[0,0,4];});
-for(const k of Object.keys(LOOP)){const n=Math.round(LOOP[k]*FPS);
+for(const k of Object.keys(LOOP).filter(x=>!process.env.ONLY||x===process.env.ONLY)){const n=Math.round(LOOP[k]*FPS);
  for(let i=0;i<n;i++){
   const d=await p.evaluate(async([k,t,cam])=>{__VD.cos=__S[k];window.__clock=t;Object.assign(__VD.cam,{tx:0,pitch:0.14,...cam});render();await new Promise(r=>setTimeout(r,30));render();return __withTag(cv).toDataURL('image/png');},[k,i/FPS,CAM[k]]);
   fs.writeFileSync(`${out}/${k}_${String(i).padStart(3,'0')}.png`,Buffer.from(d.split(',')[1],'base64'));}
