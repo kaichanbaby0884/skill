@@ -28,6 +28,11 @@ for k in ORDER:
     assert c.count(PRICE) == 1 or True
     new += c
 s = s[:wf_end] + new + s[wf_end:]
+# 公式の Wild Spirits(Kitsune / Sharky / White Fang / Teddy)は消す
+for sid in ('wildSpiritsKitsune', 'wildSpiritsShark', 'wildSpiritsWolfKnight', 'wildSpiritsBear'):
+    st = s.rfind('<div class="StoreCharacterCard', 0, s.index('data-store-item="%s"' % sid))
+    s = s[:st] + s[block(s, st):]
+assert 'wildSpirits' not in s.split('Characters</span>')[-1]
 s = wallet(s)
 s = s.replace('</body>', '<script>var h=[...document.querySelectorAll(".StoreSectionDividerTitle")].find(function(x){return x.textContent==="Characters"}),e=document.querySelector(".Store");if(h&&e)e.scrollTop+=h.getBoundingClientRect().top-e.getBoundingClientRect().top-60;</script></body>', 1)
 open(os.path.join(HERE, 'store_chars.html'), 'w', encoding='utf-8').write(s)

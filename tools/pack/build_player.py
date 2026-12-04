@@ -15,7 +15,7 @@ urls = re.findall(r'background-image: url\(&quot;[^&]*&quot;\);', new)
 assert len(urls) == 4, urls
 for k, u in zip(ORDER, urls):
     new = new.replace(u, 'background-image: url(&quot;%s&quot;);' % figure('ch_' + k, aspect=0.62, pad=0.02), 1)
-s = s[:j] + new + s[j:]
+s = s[:i] + new + s[j:]          # 公式の Wild Spirits の枠は、Mythic Beasts に置き換える(消す)
 s, n = re.subn(r'(?<=>)[A-Z][a-z]+[A-Z][a-z]+\d{5,8}(?=<)', 'Arthur', s)
 s = re.sub(r'(value="|/player/)[A-Z][a-z]+[A-Z][a-z]+\d{5,8}', r'\g<1>Arthur', s)
 
@@ -45,6 +45,6 @@ def rename_tag(html):
 
 s = rename_tag(s)
 s = wallet(s)
-s = s.replace('</body>', '<script>var t=[...document.querySelectorAll(".CosmeticPackGroupLabelName")].find(function(x){return x.textContent==="Wild Spirits"}),g=t.closest(".CosmeticPackGroup"),sc=g.parentElement;while(sc&&sc.scrollHeight<=sc.clientHeight)sc=sc.parentElement;sc.scrollTop+=g.getBoundingClientRect().top-sc.getBoundingClientRect().top-6;</script></body>', 1)
+s = s.replace('</body>', '<script>var t=[...document.querySelectorAll(".CosmeticPackGroupLabelName")].find(function(x){return x.textContent==="Mythic Beasts"}),g=t.closest(".CosmeticPackGroup"),sc=g.parentElement;while(sc&&sc.scrollHeight<=sc.clientHeight)sc=sc.parentElement;sc.scrollTop+=g.getBoundingClientRect().top-sc.getBoundingClientRect().top-6;</script></body>', 1)
 open(os.path.join(HERE, 'player_chars.html'), 'w', encoding='utf-8').write(s)
 shot('player_chars.html', 'player_chars.png', bars=True)
