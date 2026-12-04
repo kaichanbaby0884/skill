@@ -183,7 +183,9 @@ bloxd.io/store のパック(High Society / Bee / Medieval)をお手本に、オ�
 
 
 ## 動くパーツ付きのスキンパック Mythic Beasts(2026-12-04 追加)
-公式の Wild Spirits のように、1キャラに1つ「動くパーツ」がある4キャラのパック(Ember=翼がはばたく / Ignis=炎の冠がゆらめく / Stella=たてがみが波のようにゆれる / Wisp=ランタンがゆれる)。名前・値段・数字はすべて想像。お手本: `examples/mythic/`(ストア・詳細3枚・4人の一覧・動きの確認画像・動くビューア `skinviewer_mythic.html`)。
+公式の Wild Spirits のように、1キャラに1つ「動くパーツ」がある4キャラ(Ember=翼がはばたく / Ignis=炎の冠がゆらめく / Stella=たてがみが波のようにゆれる / Wisp=ランタンがゆれる)。名前・値段・数字はすべて想像。お手本: `examples/mythic/`(ストアの Characters 欄・キャラ単体の詳細 4人x2枚・4人の一覧・動きの確認画像・動くビューア `skinviewer_mythic.html`)。
+
+**売り方の決め事(公式を確認済み)**: 公式の Wild Spirits は、プレイヤーのカスタマイズ画面では4人のセットだが、**ショップでは単体のキャラとして売っている**(ストアの Characters 欄に Kitsune / Sharky / White Fang が Legendary・Animated・1,690 gem、Teddy だけ Epic・1,350 gem で動きなし)。なのでショップ画面は**パックの枠(Bundles)にせず**、Characters 欄に単体のカードで並べる。単体ページは、タイトル+Legendary+「N Items」、札は「Animated parts」と「3D parts」、欄は Characters / Skin / Hat / Hair / Back / Body / Legs / Shoes。エモートと Profile Effect は付けない。公式は https://bloxd.io/store/wildspiritskitsune のように描画して見られる(同意ダイアログは押さずに隠す)。
 
 ### 動くパーツのしくみ(ビューア側)
 - それまでビューアで動くのは尻尾(`anim:"tail"` の関節の波)だけだった。`gen_wild_parts.py` がビューアに `animAttach` を足し、ATTACH の part に `anim`(段のリスト)があれば動かす。外側の段から順に「軸へ移動 → 回す/のばす → 戻す」を掛けるので、段を重ねると翼の先やたてがみの毛先が遅れてついてくる。
@@ -195,6 +197,6 @@ bloxd.io/store のパック(High Society / Bee / Medieval)をお手本に、オ�
 Windows の Edge とビルトインブラウザの代わりに、Playwright の Chromium を使う。作業フォルダに `rank-skinviewer/skinviewer_ranks.html`(`examples/rank-skinviewer/` のコピー)と `mythic-preview/`(`tools/pack/` の `gen_wild_parts.py capture_wild.js build_wild.py build_lineup_wild.py shot.js partslib.py` + `renders/` に `assets/pack/*.html`)を置く。
 1. `SRC=.../rank-skinviewer/skinviewer_ranks.html OUT=.../rank-skinviewer/skinviewer_mythic.html python3 gen_wild_parts.py`(部品+動き+エモートを足したビューアと `packs.json`)
 2. `node capture_wild.js <ビューア> renders`(WebGL は `--use-angle=swiftshader`。受け口 recv.py / srv.py は要らない)
-3. `python3 build_wild.py`(ストア1枚+詳細3枚。`shot.js` が 3840×2160 で撮る)→ `python3 build_lineup_wild.py`
+3. `node save_live.js https://bloxd.io/store/wildspiritskitsune renders/char_detail_en.html`(公式の単体ページを保存。ストアは `assets/pack/store_en.html`)→ `python3 build_chars.py`(ストアの Characters 欄1枚+キャラ単体 4人x2枚。`shot.js` が 3840×2160 で撮る)→ `python3 build_lineup_wild.py`。`build_wild.py`(パックの枠で見せる版)は、`build_chars.py` が部品を借りるために残してあるだけで、画面には使わない
 4. 保存したストア HTML は bloxd.io の CSS・画像を読むので、ネットワークで `bloxd.io` と `cdn.bloxd.io` を許可しておく。
-- 決め事は上の「新キャラのスキンパック」と同じ。公式の「Animated」(フィルムのアイコン)に合わせ、詳細の上の札に「4 animated parts」を足した。画面の PNG は止めた1コマで、動きはビューアで見る。
+- 公式の「Animated」(フィルムのアイコン)の札とカードの角のバッジは、公式のものをそのまま使う。画面の PNG は止めた1コマで、動きはビューアで見る。
