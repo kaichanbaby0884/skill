@@ -3,11 +3,11 @@
 const {chromium} = require('playwright'); const fs = require('fs');
 const [, , viewer, out] = process.argv;
 const CLOCK = {drake: 0.55, phoenix: 0.3, unicorn: 0.7, ghost: 0.6};          // 動くパーツが見映えする時刻
-const P = {   // 公式の「High Society」の並び(歩く / 首をかしげる / 肩を張る / 手を後ろ)に合わせたポーズ
-  drake:   [0.22, {RightArm:[14,0,-12], LeftArm:[-16,0,13], RightLeg:[-24,0,0], LeftLeg:[20,0,0], Head:[0,0,3]}],
-  phoenix: [0.38, {RightArm:[-6,0,-13], LeftArm:[-2,0,15], Head:[0,6,6]}],
-  unicorn: [0.18, {RightArm:[-4,0,-17], LeftArm:[-4,0,17], RightLeg:[0,0,-5], LeftLeg:[0,0,5]}],
-  ghost:   [0.30, {RightArm:[34,0,12], LeftArm:[34,0,-12], Head:[-3,0,0]}],
+const P = {   // 公式の Wild Spirits と同じく、棒立ち。動くパーツが見えるよう斜めに立たせる(yaw)
+  drake:   [1.0,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の翼
+  phoenix: [0.75, {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 頭の炎の冠
+  unicorn: [1.8,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中のたてがみ
+  ghost:   [0.9,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の竿のランタン
 };
 const names = Object.keys(P);
 (async () => {
