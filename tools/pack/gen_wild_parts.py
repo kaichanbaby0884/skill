@@ -381,7 +381,7 @@ HAT['phoenix'] = [cap(8.7, 9.7, '#f2c53a', 4.95), B(-0.8, 9.0, 4.95, 0.8, 10.0, 
 FY = 9.7
 LOBES = [(0.0, 0.0, 14.5), (-2.9, 0.0, 10.0), (2.9, 0.5, 11.5), (0.2, 2.9, 7.0), (-0.4, -2.9, 10.5), (-1.6, 1.8, 7.5), (1.6, -1.7, 9.0)]       # (x, z, 山の高さ)
 FLO = ['#ff5a18', '#ff7a1c', '#ff8f22', '#ffa42ae6', '#ffb84ad0', '#ffcc66b4']       # 外側の山: 赤橙→橙(先は透ける)
-FLI = ['#ffd23c', '#ffdc50', '#ffe566', '#fff08ae6', '#fff6b0d2', '#fffad0b8']       # 中央の芯: 黄→白っぽい黄(いちばん明るい)
+FLI = ['#ffd23c', '#ffdc50', '#ffe05a', '#ffe670e6', '#ffd85ad2', '#ffc84ab8']       # 中央の芯: 黄→白っぽい黄(いちばん明るい)
 low = [B(-4.0, FY, -4.0, 4.0, FY + 2.0, 4.0, FLO[0]), B(-3.2, FY + 2.0, -3.2, 3.2, FY + 4.0, 3.2, FLO[1]), B(-1.8, FY + 0.5, -1.8, 1.8, FY + 4.0, 1.8, FLI[0])]
 mid = []
 tops = []
@@ -394,7 +394,7 @@ for li, (cx, cz, H) in enumerate(LOBES):
         ty = min(FY + H, y + 2.2)
         col = (FLI if li == 0 else FLO)[min(5, 2 + int((y - FY - 4.0) / max(1.0, H - 4.0) * 3.99))]
         (mid if y < split else t).append(B(cx - w, y, cz - w, cx + w, ty, cz + w, col))
-        w = max(0.5, w - 0.6); y = ty
+        w = max(0.8, w - 0.5); y = ty
     tops.append((cx, cz, split, t))
 base_flick = ST((0, FY, 0), scl=(0, 0.05, 0), per=0.76, shape='flap')
 HAT['phoenix'] += low + [G([base_flick], *mid)]

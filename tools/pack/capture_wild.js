@@ -13,7 +13,7 @@ const names = Object.keys(P);
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   const b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const p = await b.newPage({viewport: {width: 1920, height: 1080}});
+  const p = await b.newPage({viewport: {width: 1920, height: 1080}, deviceScaleFactor: 2});
   p.on('pageerror', e => console.log('E:', e.message.slice(0, 300)));
   await p.goto('file://' + viewer); await p.waitForTimeout(7000);
   await p.evaluate(async names => {
@@ -28,7 +28,7 @@ const names = Object.keys(P);
   const G = "({skin:'skin_none', head:'head_none', eyebrows:'eyebrows_none', eyes:'eyes_none', hat:'hat_none', back:'back_none', body:'body_none', legs:'legs_none', shoes:'shoes_none', ...__NONE})";
   for (const k of names) {
     await p.evaluate(j => window.__pose(j), P[k][1]); await p.waitForTimeout(200);
-    await shot('ch_' + k, `__S.${k}`, {yaw: P[k][0], pitch: 0.16, dist: 150, ty: 42}, CLOCK[k]);
+    await shot('ch_' + k, `__S.${k}`, {yaw: P[k][0], pitch: 0.16, dist: k === 'drake' ? 200 : 175, ty: k === 'phoenix' ? 58 : 44}, CLOCK[k]);
   }
   await p.evaluate(() => window.__pose({})); await p.waitForTimeout(300);
   const face = {yaw: 0.3, pitch: 0.2, dist: 62, ty: 67};
