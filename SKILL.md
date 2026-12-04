@@ -199,4 +199,5 @@ Windows の Edge とビルトインブラウザの代わりに、Playwright の 
 2. `node capture_wild.js <ビューア> renders`(WebGL は `--use-angle=swiftshader`。受け口 recv.py / srv.py は要らない)
 3. `node save_live.js https://bloxd.io/store/wildspiritskitsune renders/char_detail_en.html`(公式の単体ページを保存。ストアは `assets/pack/store_en.html`)→ `python3 build_chars.py`(ストアの Characters 欄1枚+キャラ単体 4人x2枚。`shot.js` が 3840×2160 で撮る)→ `python3 build_lineup_wild.py`。`build_wild.py`(パックの枠で見せる版)は、`build_chars.py` が部品を借りるために残してあるだけで、画面には使わない
 4. 保存したストア HTML は bloxd.io の CSS・画像を読むので、ネットワークで `bloxd.io` と `cdn.bloxd.io` を許可しておく。
+- **Player タブ > Characters(カスタマイズ画面)**: こちらは4人セットで並ぶ(Y2K / Spring / Astro / High Society / Bee / Medieval / Wild Spirits …、それぞれ名前と「View in Store」ボタン、未所持は鍵つき)。`node save_player.js renders/player_chars_en.html` で公式を保存し、`python3 build_player.py` で Wild Spirits の次に Mythic Beasts のセットを足す(`examples/mythic/player_chars.png`)。右のプレイヤー像は名前の札ごと1枚の絵なので、札を描き直して Arthur にしている。公式は https://bloxd.io/store を開いて上のタブの Player を押すと見られる。
 - 公式の「Animated」(フィルムのアイコン)の札とカードの角のバッジは、公式のものをそのまま使う。画面の PNG は止めた1コマで、動きはビューアで見る。
