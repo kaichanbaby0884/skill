@@ -209,3 +209,7 @@ Windows の Edge とビルトインブラウザの代わりに、Playwright の 
 - 集合画像は公式の Wild Spirits のように、4人を大きく重ねて寄せる構図にする。`tools/pack/capture_art.js`(deviceScaleFactor 3 で動きのあるポーズを撮影。ポーズは環境変数 POSE に JSON で渡す)と `tools/pack/build_keyart.py`(PIL で合成)を使う。
 - 出力は背景付きの `keyart_mythic.png` と、透過の `cluster_transparent.png`。
 - 腕の回転は x が前後(負で前に上がる)、z が横方向。
+
+### 動くパーツの GIF と紹介文(追加)
+- 各キャラの動くパーツの GIF は `tools/pack/capture_gif.js`(コマを撮る。ネームタグは Dev + HyperRank、名前 Arthur、色は既定=白)→ `tools/pack/build_gif.py`(夕焼け背景で GIF にする)。ループの長さは翼 3.2s / 炎 3.8s / たてがみ 2.6s / ランタン 2.4s。炎の揺れの周期は 3.8s で割り切れる値(0.95 / 1.267 / 0.76)にしてあり、つなぎ目が出ない。
+- 紹介文はお知らせの形(「The first batch of new cosmetics…」)をまねて、第二弾として書く。見本は `examples/mythic/announcement.txt`。
