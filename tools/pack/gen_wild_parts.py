@@ -373,27 +373,34 @@ BACK['drake'] += wing_side(1) + wing_side(-1)
 # ---- Ignis(Phoenix): 背中の羽は止まり、頭の炎の冠がゆらめく
 HAT['phoenix'] = [cap(8.7, 9.7, '#f2c53a', 4.95), B(-0.8, 9.0, 4.95, 0.8, 10.0, 5.25, '#d83a2a')]
 # 炎は先細りの4段。すき間なく重ねて、上ほど明るく透ける(#rrggbbaa)。根もとの揺れ+先の遅れで、しなって見える
-# 炎は「ひとかたまり」: 根もと(広い2段)+中央とまわり4つの山を積んで、1つの炎の形にする。
-# どの段も同じ軸(頭の真ん中)で、いっしょに揺れる(分かれて動かない)。色は下が赤橙、上ほど黄色く薄くなる(#rrggbbaa)
+# 炎は「ひとかたまり」: 根もと(広い2段)+中央とまわり6つの山を積んで、しずく形の1つの炎にする。
+# 本物の炎の動き(参考: 炎は上昇する熱いガスで、その場にとどまったまま形が変わる。先端の舌が伸びては、ちぎれる。
+#   根もとがいちばん明るく、先ほど暗く薄い。ゆれは速くて小さい)に合わせる:
+#   ・全体は動かさない(横にゆらさない)。根もと〜中段は静か、高さだけ少しちらつく
+#   ・先端の舌だけが、山ごとにずれて素早く伸び縮みする(縮むと、ちぎれて消えたように見える)
 FY = 9.7
-LOBES = [(0.0, 0.0, 14.5), (-2.9, 0.0, 10.0), (2.9, 0.5, 11.5), (0.2, 2.9, 9.0), (-0.4, -2.9, 10.5), (-1.6, 1.8, 8.5), (1.6, -1.7, 9.0)]       # (x, z, 山の高さ)
-FLC = ['#ff4d17f0', '#ff7a1ae6', '#ff9f26d8', '#ffc83cc8', '#ffe27ab4', '#fff2a8a0']
-low = [B(-4.0, FY, -4.0, 4.0, FY + 2.0, 4.0, FLC[0]), B(-3.2, FY + 2.0, -3.2, 3.2, FY + 4.0, 3.2, FLC[1])]
-mid, top = [], []
-for cx, cz, H in LOBES:
-    w = 2.3 if (cx, cz) == (0.0, 0.0) else 1.6
+LOBES = [(0.0, 0.0, 14.5), (-2.9, 0.0, 10.0), (2.9, 0.5, 11.5), (0.2, 2.9, 7.0), (-0.4, -2.9, 10.5), (-1.6, 1.8, 7.5), (1.6, -1.7, 9.0)]       # (x, z, 山の高さ)
+FLO = ['#ff5a18', '#ff7a1c', '#ff8f22', '#ffa42ae6', '#ffb84ad0', '#ffcc66b4']       # 外側の山: 赤橙→橙(先は透ける)
+FLI = ['#ffd23c', '#ffdc50', '#ffe566', '#fff08ae6', '#fff6b0d2', '#fffad0b8']       # 中央の芯: 黄→白っぽい黄(いちばん明るい)
+low = [B(-4.0, FY, -4.0, 4.0, FY + 2.0, 4.0, FLO[0]), B(-3.2, FY + 2.0, -3.2, 3.2, FY + 4.0, 3.2, FLO[1]), B(-1.8, FY + 0.5, -1.8, 1.8, FY + 4.0, 1.8, FLI[0])]
+mid = []
+tops = []
+for li, (cx, cz, H) in enumerate(LOBES):
+    w = 2.3 if li == 0 else 1.6
     y = FY + 4.0
+    split = FY + 4.0 + (H - 4.0) * 0.5
+    t = []
     while y < FY + H:
         ty = min(FY + H, y + 2.2)
-        col = FLC[min(5, 2 + int((y - FY - 4.0) / max(1.0, H - 4.0) * 3.99))]
-        (mid if y < FY + 4.0 + (H - 4.0) * 0.5 else top).append(B(cx - w, y, cz - w, cx + w, ty, cz + w, col))
+        col = (FLI if li == 0 else FLO)[min(5, 2 + int((y - FY - 4.0) / max(1.0, H - 4.0) * 3.99))]
+        (mid if y < split else t).append(B(cx - w, y, cz - w, cx + w, ty, cz + w, col))
         w = max(0.5, w - 0.6); y = ty
-# 動き: 全体がそろって、ゆっくりやわらかく揺れる。高さがちらちら伸び縮みして、先が少し遅れてしなる
-whole = ST((0, FY, 0), rot=(1.5, 0, 2.2), per=1.9)
-flick = ST((0, FY, 0), scl=(0, 0.07, 0), per=0.475)
-sway = ST((0, FY, 0), rot=(1.5, 0, 2.5), per=0.95)
-tipst = ST((0, FY + 8.0, 0), rot=(2.0, 0, 3.5), per=0.95, ph=0.1)
-HAT['phoenix'] += low + [G([whole, flick], *mid), G([whole, flick, sway, tipst], *top)]
+    tops.append((cx, cz, split, t))
+base_flick = ST((0, FY, 0), scl=(0, 0.05, 0), per=0.76, shape='flap')
+HAT['phoenix'] += low + [G([base_flick], *mid)]
+for li, (cx, cz, split, t) in enumerate(tops):
+    tipf = ST((cx, split, cz), rot=(0, 0, 3 if li % 2 else -3), scl=(0, 0.3, 0), per=0.38 if li % 2 else 0.76, ph=li * 0.27, shape='flap')
+    HAT['phoenix'].append(G([base_flick, tipf], *t))
 BACK['phoenix'] = [B(-4.3, 8.4, -2.4, 4.3, 10.6, -2.0, '#d9331c')]
 for rz, c1, c2, ln in ((-28, '#d9331c', '#ff8a1f', 11.0), (-12, '#ff8a1f', '#ffe070', 13.0), (0, '#d9331c', '#ff8a1f', 14.5), (12, '#ff8a1f', '#ffe070', 13.0), (28, '#d9331c', '#ff8a1f', 11.0)):
     BACK['phoenix'] += [B(-1.0, 2.0 - ln * 0.6, -3.6, 1.0, 2.0, -2.5, c1, rz, (0, 2.0, 0)), B(-0.7, 2.0 - ln, -3.7, 0.7, 2.0 - ln * 0.6, -2.6, c2, rz, (0, 2.0, 0))]
