@@ -156,9 +156,8 @@ def eye_img(style, col):
 
 def brow_img(col):
     img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-    for y in (2, 6):                          # 左右の眉は、公式と同じ 2 行に分かれている。細くて少しアーチ(まん中がたかい)
-        for x0, x1, dy in ((31, 34, 1), (34, 41, 0), (41, 45, 1)):
-            img.paste(Image.new('RGBA', (x1 - x0, 1), hexrgb(col) + (255,)), (x0, y + dy))
+    for y in (2, 6):                          # 左右の眉は、公式と同じ 2 行に分かれている(公式どおりの太さ1pxの直線)
+        img.paste(Image.new('RGBA', (14, 1), hexrgb(col) + (255,)), (31, y))
     return img
 
 
@@ -631,7 +630,7 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
-    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'part', 1.0, 2.0, '#a8761a'), ('angel', '#4aa8ff'),
+    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'part', 1.0, 2.0, '#a8761a'), ('basic', '#4aa8ff'),
       ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
 ORIGINAL_FACE = {'angel'}
