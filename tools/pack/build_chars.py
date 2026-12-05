@@ -8,8 +8,9 @@ from PIL import Image
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_wild.py'), encoding='utf-8').read().split('# ---------------- ストアのバンドル欄')[0])
 
 PRICE = '1,690'
-NAMES = dict(drake='Ember', phoenix='Ignis', unicorn='Stella', ghost='Wisp')
+NAMES = dict(drake='Ember', phoenix='Ignis', unicorn='Stella', ghost='Wisp', angel='Seraph')
 ORDER = ['drake', 'phoenix', 'unicorn', 'ghost']
+DETAIL = ORDER + ['angel']          # 詳細ページは Seraph(Mythic)も作る。ストアの Mythic Beasts の並びは4人のまま
 FIG_ASPECT = 0.8
 
 # ---------------- ストア
@@ -57,9 +58,11 @@ def thumb(kind, k):
     return '<div class="CosmeticShopDetailGroup">%s</div>' % cell(figure('t_%s_%s' % (kind, k), aspect=1.0, pad=0.06))
 
 
-for k in ORDER:
+for k in DETAIL:
     pre = PRE['pk_' + k]
     d = base
+    if k == 'angel':       # Mythic(Infernal と同じ最上位のレア度)
+        d = d.replace('StoreTierLabelLegendary', 'StoreTierLabelMythic').replace('>Legendary<', '>Mythic<').replace('PackPerkChips-legendary', 'PackPerkChips-mythic').replace('1,690', '3,520')
     d, n = re.subn(r'(<span class="CosmeticShopDetailTitle">)[^<]*', r'\g<1>' + NAMES[k], d)
     assert n == 1
     mine = lambda key: '_pk_' in pre[key]

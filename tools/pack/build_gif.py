@@ -10,7 +10,7 @@ def bg(w,h):
         t=y/h;c=tuple(int(top[i]+(bot[i]-top[i])*t) for i in range(3))
         for x in range(w):px[x,y]=c
     return im
-for k,fps in [('drake',20),('phoenix',20),('unicorn',20),('ghost',20)]:
+for k,fps in [('drake',20),('phoenix',20),('unicorn',20),('ghost',20),('angel',20)]:
     fr=[Image.open(f).convert('RGBA') for f in sorted(glob.glob(d+k+'_*.png'))]
     bb=None
     for f in fr:

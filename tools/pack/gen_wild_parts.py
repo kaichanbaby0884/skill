@@ -439,6 +439,36 @@ def H(col, light, fringe, side=3.0, back=1.0, brow=None):
     return dict(col=col, light=light, fringe=fringe, side=side, back=back, brow=brow or col)
 
 
+# ---- Seraph(Angel): Infernal(悪魔)の反対の天使。頭の上に浮かぶ光の輪がふわふわ上下し、羽の翼がゆっくり前後にはばたく(Mythic)
+WH, IV, GD, GL, SKY = '#ffffff', '#eaf2ff', '#ffd84a', '#fff2a8', '#bcd8ff'
+HAT['angel'] = [cap(8.9, 9.6, '#fff6d6', 4.8), B(-4.4, 9.6, 3.3, 4.4, 10.8, 4.6, GD)]
+halo_st = ST((0, 13.2, 0), pos=(0, 1.1, 0), rot=(1.5, 0, 1.5), per=1.8, shape='sin')
+ring = [B(-4.6, 12.6, -4.6, 4.6, 13.8, -3.2, GD), B(-4.6, 12.6, 3.2, 4.6, 13.8, 4.6, GD), B(-4.6, 12.6, -3.2, -3.2, 13.8, 3.2, GD), B(3.2, 12.6, -3.2, 4.6, 13.8, 3.2, GD),
+        B(-4.6, 13.8, -4.6, 4.6, 14.2, -3.2, GL), B(-4.6, 13.8, 3.2, 4.6, 14.2, 4.6, GL), B(-4.6, 13.8, -3.2, -3.2, 14.2, 3.2, GL), B(3.2, 13.8, -3.2, 4.6, 14.2, 3.2, GL)]
+HAT['angel'].append(G(halo_st, *ring))
+BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD)]
+
+
+def angel_wing(sx):
+    sh = (1.6, 9.4)
+    fe = []
+    # 風切り羽(長い羽)3段+雨覆い(短い羽)を、肩から扇状にならべる
+    for row, (ang0, ang1, ln, wd, z0, cols) in enumerate(((52, -62, 14.5, 3.4, -4.3, (WH, IV, WH)), (46, -50, 9.5, 3.0, -3.7, (IV, WH, SKY)), (40, -34, 5.5, 2.6, -3.1, (WH, '#fff4d8', WH)))):
+        n = 6 if row == 0 else 5 if row == 1 else 4
+        for k in range(n):
+            a = ang0 + (ang1 - ang0) * k / (n - 1)
+            l = ln * (0.78 + 0.22 * math.sin(math.pi * (k + 0.6) / (n + 0.2)))
+            col = cols[k % 3]
+            fe.append(B(sh[0] * sx, sh[1] - wd / 2, z0, sx * (sh[0] + l), sh[1] + wd / 2, z0 + 0.6, col, sx * a, (sx * sh[0], sh[1], 0)))
+            if row == 0:    # 羽先の金
+                fe.append(B(sx * (sh[0] + l - 1.6), sh[1] - wd / 2 + 0.2, z0 - 0.1, sx * (sh[0] + l), sh[1] + wd / 2 - 0.2, z0 + 0.7, GD, sx * a, (sx * sh[0], sh[1], 0)))
+    bone = B(sx * 1.2, 8.9, -3.0, sx * 6.0, 10.1, -2.4, GD, sx * 38, (sx * 1.2, 9.2, 0))
+    st = ST((sx * 1.6, 9.4, -3.2), rot=(0, sx * 14, 0), bias=(0, sx * 14, 0), per=3.6, shape='flap')
+    return [G(st, bone, *fe)]
+
+
+BACK['angel'] += angel_wing(1) + angel_wing(-1)
+
 CH = [
     C('drake', 'Ember', 'skin_pk_drake', H('#2e7d4f', '#5fae5a', 'spikes', 4.0, 2.0, '#1d4f32'), ('basic', '#e0b030'),
       ('scales', '#3f9a58', '#2f7a46', '#e8f0b0'), ('scales', '#3a8c52', '#2f7a46'), ('#2f7a46', '#f6d98a')),
@@ -448,8 +478,10 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
+    C('angel', 'Seraph', 'skin_0_22', H('#f6e7a4', '#fff6cc', 'swoop', 1.0, 2.0, '#d4b44a'), ('basic', '#4a9eea'),
+      ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
-OFFICIAL_FACE = {'phoenix': ('eyes_0_3', 'eyebrows_3_2'), 'unicorn': ('eyes_2_1', 'eyebrows_2_0'), 'drake': ('eyes_5_4', 'eyebrows_2_2'), 'ghost': ('eyes_0_0', 'eyebrows_3_0')}
+OFFICIAL_FACE = {'phoenix': ('eyes_0_3', 'eyebrows_3_2'), 'unicorn': ('eyes_2_1', 'eyebrows_2_0'), 'drake': ('eyes_5_4', 'eyebrows_2_2'), 'ghost': ('eyes_0_0', 'eyebrows_3_0'), 'angel': ('eyes_2_1', 'eyebrows_3_2')}
 
 ATT, ATTEX = {}, {}
 

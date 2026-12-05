@@ -224,3 +224,9 @@ Windows の Edge とビルトインブラウザの代わりに、Playwright の 
 - 炎は「分かれた棒」ではなく、ひとかたまりの1つの炎にする: 根もと2段+中央とまわり6つの山を積み、全部が同じ軸でそろって揺れる(`LOBES`)。集合画像の Ignis の腕は、上げすぎない(RightArm z -125 ほど)。
 - 炎の動きは本物の炎に合わせる(調べた要点): 炎は上昇する熱いガスで、その場にとどまったまま形が変わる(上へ流さない・全体を横にゆらさない)。先端の舌が伸びては、ちぎれる。根もと〜芯がいちばん明るく、先ほど暗く薄い。ゆれは速くて小さい。→ 根もと〜中段は静か、先端だけを山ごとにずらして素早く伸び縮み(`tipf`)。中央の芯は黄、外側は橙〜赤橙。
 - 全身の撮影(`capture_wild.js` の `ch_*`)は deviceScaleFactor 2、カメラを引いて(翼 dist 200 / ほか 175)、翼や炎が画面の端で切れないようにする(ストア・個別ページ・プレイヤー画面に使う)。
+
+### 天使 Seraph(Mythic)の追加 ― Infernal の反対(2026-12-05)
+- 今日のストアに、悪魔の見た目の **Infernal**(Mythic / Animated / 3,520 gem)が入った(Mythic は新しい最上位のレア度。カードはピンクの光線、`StoreCharacterCardMythic` / `StoreTierLabelMythic`)。その反対の天使として **Seraph** を作った(`gen_wild_parts.py` の `angel`)。
+- 見た目: 白+金のローブ、金髪、頭の上に浮かぶ金の光の輪、白い羽の翼(長い羽3段+短い羽、金の羽先)。動くところは2つ: 光の輪がふわふわ上下(1.8s)+翼がゆっくり前後にはばたく(3.6s)。Mythic なので、他の4人(1キャラ1つ)より多くした。1つにしたいときは、輪か翼の `G(...)` を静止に替える。
+- 画面: `build_seraph.py`(今日のストアを `save_live.js` で保存した `store_today.html` の Infernal カードを複製して、Seraph を足す)→ `store_seraph.png`。詳細ページは `build_chars.py` の `DETAIL`(Mythic の表示・3,520)→ `char_angel*.png`。GIF は `capture_gif.js` / `build_gif.py`(`angel.gif`)。
+- 値段 3,520 と Mythic は、Infernal に合わせた仮の設定(公式の値ではない)。

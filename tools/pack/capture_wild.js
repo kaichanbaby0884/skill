@@ -2,12 +2,13 @@
 // ポーズ付きの全身(ch_*)、部品サムネ(t_*)、顔(face_*)、エモート(e_*)を撮る。動くパーツは window.__clock で時刻を止めて撮る。
 const {chromium} = require('playwright'); const fs = require('fs');
 const [, , viewer, out] = process.argv;
-const CLOCK = {drake: 0.55, phoenix: 0.3, unicorn: 0.7, ghost: 0.6};          // 動くパーツが見映えする時刻
+const CLOCK = {drake: 0.55, phoenix: 0.3, unicorn: 0.7, ghost: 0.6, angel: 0.9};          // 動くパーツが見映えする時刻
 const P = {   // 公式の Wild Spirits と同じく、棒立ち。動くパーツが見えるよう斜めに立たせる(yaw)
   drake:   [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の翼
   phoenix: [1.1, {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 頭の炎の冠
   unicorn: [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中のたてがみ
   ghost:   [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の竿のランタン
+  angel:   [1.1,  {RightArm:[0,0,-4], LeftArm:[0,0,4]}],     // 背中の羽の翼+頭の上の光の輪
 };
 const names = Object.keys(P);
 (async () => {
