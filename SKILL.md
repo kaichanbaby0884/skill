@@ -230,3 +230,5 @@ Windows の Edge とビルトインブラウザの代わりに、Playwright の 
 - 見た目: 白+金のローブ、金髪、頭の上に浮かぶ金の光の輪、白い羽の翼(長い羽3段+短い羽、金の羽先)。動くところは2つ: 光の輪がふわふわ上下(1.8s)+翼がゆっくり前後にはばたく(3.6s)。Mythic なので、他の4人(1キャラ1つ)より多くした。1つにしたいときは、輪か翼の `G(...)` を静止に替える。
 - 画面: `build_seraph.py`(今日のストアを `save_live.js` で保存した `store_today.html` の Infernal カードを複製して、Seraph を足す)→ `store_seraph.png`。詳細ページは `build_chars.py` の `DETAIL`(Mythic の表示・3,520)→ `char_angel*.png`。GIF は `capture_gif.js` / `build_gif.py`(`angel.gif`)。
 - 値段 3,520 と Mythic は、Infernal に合わせた仮の設定(公式の値ではない)。
+- Seraph は **全パーツ完全オリジナル**(Infernal と同じ): 肌(`angel_skin`: 象牙色+ほおの赤み+金の腕輪)、目と眉(`eye_img` / `brow_img` でセルを作る。`ORIGINAL_FACE`。公式のセルは使わない)、髪、帽子(光の輪)、背中(翼)、服、ズボン、靴の 9 点。詳細ページには Skin / Hair / Eyebrows / Eyes / Hat / Back / Body / Legs / Shoes が並ぶ。
+- 翼は「羽」に見えるよう、1枚ずつの羽(根もと→先へ4段、中心に軸)を、長い羽→短い羽の4列で重ねた、しずく形(斜め下がいちばん長い)。

@@ -42,7 +42,9 @@ const names = Object.keys(P);
     await shot('t_legs_' + k, `({...${G}, skin:'skin_pk_greyfeet', legs:__S.${k}.legs})`, {yaw: 0.4, pitch: 0.14, dist: 70, ty: 18}, c);
     await shot('t_shoes_' + k, `({...${G}, shoes:__S.${k}.shoes})`, {yaw: 0.4, pitch: 0.2, dist: 55, ty: 9}, c);
   }
-  for (const k of ['drake', 'ghost']) await shot('t_skin_' + k, `({...${G}, skin:'skin_pk_${k}'})`, {yaw: 0.4, pitch: 0.12, dist: 120, ty: 38}, CLOCK[k]);
+  for (const k of ['drake', 'ghost', 'angel']) await shot('t_skin_' + k, `({...${G}, skin:'skin_pk_${k}'})`, {yaw: 0.4, pitch: 0.12, dist: 120, ty: 38}, CLOCK[k]);
+  await shot('t_eyes_angel', `({...${G}, skin:'skin_pk_greyhead', eyes:__S.angel.eyes})`, {yaw: 0.3, pitch: 0.2, dist: 62, ty: 67}, CLOCK.angel);       // 完全オリジナルの目と眉
+  await shot('t_eyebrows_angel', `({...${G}, skin:'skin_pk_greyhead', eyebrows:__S.angel.eyebrows})`, {yaw: 0.3, pitch: 0.2, dist: 62, ty: 67}, CLOCK.angel);
   await shot('face_drake', `({...${G}, skin:'skin_pk_head_drake', eyes:__S.drake.eyes, eyebrows:__S.drake.eyebrows, head:__S.drake.head})`, {yaw: 0.5, pitch: 0.16, dist: 62, ty: 67}, CLOCK.drake);
   for (const [id, t] of [['phoenixRise', 1.0], ['ghostFloat', 0.7]]) {
     await p.evaluate(([id, t]) => { window.__clock = 5; window.__emote.set(id); window.__emote.state.start -= t; }, [id, t]);

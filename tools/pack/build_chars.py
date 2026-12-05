@@ -66,7 +66,7 @@ for k in DETAIL:
     d, n = re.subn(r'(<span class="CosmeticShopDetailTitle">)[^<]*', r'\g<1>' + NAMES[k], d)
     assert n == 1
     mine = lambda key: '_pk_' in pre[key]
-    count = sum(mine(x) for x in ('skin', 'head', 'hat', 'back', 'body', 'legs', 'shoes'))
+    count = sum(mine(x) for x in ('skin', 'head', 'eyebrows', 'eyes', 'hat', 'back', 'body', 'legs', 'shoes'))
     d, n = re.subn(r'(<div class="CosmeticPackItemCount">)[^<]*', r'\g<1>%d Items' % count, d)
     assert n == 1
     secs = [section('Characters', '<div class="CosmeticShopDetailCharacters"><div class="CosmeticShopDetailCharacterCard CosmeticShopDetailCharacterCardTryingOn">'
@@ -76,6 +76,10 @@ for k in DETAIL:
     secs.append(section('Hat', thumb('hat', k)))
     if mine('head'):
         secs.append(section('Hair', thumb('hair', k)))
+    if mine('eyebrows'):
+        secs.append(section('Eyebrows', thumb('eyebrows', k)))
+    if mine('eyes'):
+        secs.append(section('Eyes', thumb('eyes', k)))
     secs.append(section('Back', thumb('back', k)))
     secs.append(section('Body', thumb('body', k)))
     secs.append(section('Legs', thumb('legs', k)))

@@ -452,16 +452,21 @@ BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD)]
 def angel_wing(sx):
     sh = (1.6, 9.4)
     fe = []
-    # 風切り羽(長い羽)3段+雨覆い(短い羽)を、肩から扇状にならべる
-    for row, (ang0, ang1, ln, wd, z0, cols) in enumerate(((52, -62, 14.5, 3.4, -4.3, (WH, IV, WH)), (46, -50, 9.5, 3.0, -3.7, (IV, WH, SKY)), (40, -34, 5.5, 2.6, -3.1, (WH, '#fff4d8', WH)))):
-        n = 6 if row == 0 else 5 if row == 1 else 4
+
+    def feather(ang, L, w, z0, c0, c1, c2):
+        """1枚の羽: 根もと→先へ細くなる4つの箱(先はとがる)+中心の軸。肩を軸に ang 度で扇状に広げる"""
+        pv = (sx * sh[0], sh[1], 0)
+        for (f0, f1), ww, col in zip(((0, 0.30), (0.30, 0.62), (0.62, 0.86), (0.86, 1.0)), (w * 0.75, w, w * 0.9, w * 0.55), (c0, c0, c1, c2)):
+            fe.append(B(sx * (sh[0] + f0 * L), sh[1] - ww / 2, z0, sx * (sh[0] + f1 * L), sh[1] + ww / 2, z0 + 0.55, col, sx * ang, pv))
+        fe.append(B(sx * (sh[0] + 0.5), sh[1] - 0.22, z0 + 0.55, sx * (sh[0] + L * 0.62), sh[1] + 0.18, z0 + 0.7, '#e3d9bd', sx * ang, pv))
+    # 風切り羽(長い)→次列→雨覆い(短い)→小雨覆い。奥の列ほど長く、手前ほど短く重ねる
+    # 翼の形: 上は短く、斜め下(-25°ごろ)がいちばん長い、しずく形(半円にしない)
+    for n, a0, a1, sc, wd, z0, cols in ((9, 62, -80, 1.0, 4.2, -4.7, (IV, WH, '#fff0c0')), (8, 56, -70, 0.72, 3.8, -4.1, (WH, IV, '#fff6d8')),
+                                      (7, 48, -55, 0.5, 3.2, -3.5, (IV, WH, WH)), (6, 40, -40, 0.3, 2.6, -2.95, (WH, '#fffdf0', IV))):
         for k in range(n):
-            a = ang0 + (ang1 - ang0) * k / (n - 1)
-            l = ln * (0.78 + 0.22 * math.sin(math.pi * (k + 0.6) / (n + 0.2)))
-            col = cols[k % 3]
-            fe.append(B(sh[0] * sx, sh[1] - wd / 2, z0, sx * (sh[0] + l), sh[1] + wd / 2, z0 + 0.6, col, sx * a, (sx * sh[0], sh[1], 0)))
-            if row == 0:    # 羽先の金
-                fe.append(B(sx * (sh[0] + l - 1.6), sh[1] - wd / 2 + 0.2, z0 - 0.1, sx * (sh[0] + l), sh[1] + wd / 2 - 0.2, z0 + 0.7, GD, sx * a, (sx * sh[0], sh[1], 0)))
+            ang = a0 + (a1 - a0) * k / (n - 1)
+            L = 1.25 * sc * (9.0 + 8.5 * math.exp(-((ang + 25) / 45.0) ** 2))
+            feather(ang, L, wd * (0.75 + 0.25 * L / 17.0), z0 + (0.12 if k % 2 else 0), *cols)
     bone = B(sx * 1.2, 8.9, -3.0, sx * 6.0, 10.1, -2.4, GD, sx * 38, (sx * 1.2, 9.2, 0))
     st = ST((sx * 1.6, 9.4, -3.2), rot=(0, sx * 14, 0), bias=(0, sx * 14, 0), per=3.6, shape='flap')
     return [G(st, bone, *fe)]
@@ -478,9 +483,10 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
-    C('angel', 'Seraph', 'skin_0_22', H('#f6e7a4', '#fff6cc', 'swoop', 1.0, 2.0, '#d4b44a'), ('basic', '#4a9eea'),
+    C('angel', 'Seraph', 'skin_pk_angel', H('#f6e7a4', '#fff6cc', 'swoop', 1.0, 2.0, '#c9a23c'), ('basic', '#4aa8ff'),
       ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
+ORIGINAL_FACE = {'angel'}
 OFFICIAL_FACE = {'phoenix': ('eyes_0_3', 'eyebrows_3_2'), 'unicorn': ('eyes_2_1', 'eyebrows_2_0'), 'drake': ('eyes_5_4', 'eyebrows_2_2'), 'ghost': ('eyes_0_0', 'eyebrows_3_0'), 'angel': ('eyes_2_1', 'eyebrows_3_2')}
 
 ATT, ATTEX = {}, {}
@@ -532,7 +538,15 @@ def ghost_skin(name, n, x, y, z, i, j, w, h):
     return shade('#dbe3ff', 0.96 if (int(x * 0.5) + int(y * 0.5)) % 3 == 0 else 1.0)
 
 
-SKIN_FN = {'skin_pk_drake': drake_skin, 'skin_pk_ghost': ghost_skin}
+def angel_skin(name, n, x, y, z, i, j, w, h):
+    if name.startswith('Head') and n == (2, 1) and abs(abs(x) - 2.6) < 0.9 and 1.6 < y < 2.8:
+        return '#f6c6c0'                                       # ほおの赤み
+    if name.startswith('Arm') and n[0] == 1 and 0.0 <= y < 1.3:
+        return '#ffd84a'                                       # 手首の金の腕輪
+    return shade('#fcefdf', 0.97 if (int(x * 0.5) + int(y * 0.5)) % 3 == 0 else 1.0)
+
+
+SKIN_FN = {'skin_pk_drake': drake_skin, 'skin_pk_ghost': ghost_skin, 'skin_pk_angel': angel_skin}
 SKIN_IMG = {}
 PRESETS = {}
 for c in CH:
@@ -546,8 +560,12 @@ for c in CH:
     put('body_pk_' + k, paint(['BodyMesh'] + ARMS, top_fn(*c['top'])))
     put('legs_pk_' + k, paint(['BodyMesh'] + LEGS, legs_fn(*c['legs'])))
     put('shoes_pk_' + k, paint(LEGS, shoes_fn(*c['shoes'], k in ('phoenix', 'drake'))))
-    eid, bid = OFFICIAL_FACE[k]
-    assert eid in CELLS and bid in CELLS, (k, eid, bid)
+    if k in ORIGINAL_FACE:                       # 目と眉も、公式のセルを使わない完全オリジナル
+        eid, bid = 'eyes_pk_' + k, 'eyebrows_pk_' + k
+        put(eid, eye_img(es, ec)); put(bid, brow_img(h['brow']))
+    else:
+        eid, bid = OFFICIAL_FACE[k]
+        assert eid in CELLS and bid in CELLS, (k, eid, bid)
     PRESETS['pk_' + k] = {'skin': c['skin'], 'head': 'head_pk_' + k, 'eyebrows': bid, 'eyes': eid, 'hat': 'hat_pk_' + k, 'back': 'back_pk_' + k,
                           'body': 'body_pk_' + k, 'legs': 'legs_pk_' + k, 'shoes': 'shoes_pk_' + k}
 
