@@ -444,8 +444,6 @@ WH, IV, GD, GL, SKY, BL = '#ffffff', '#eaf2ff', '#ffd84a', '#fff2a8', '#bcd8ff',
 CRM, GD2 = '#fff3d0', '#d9a82a'
 # 頭: 金の額飾り+青い宝石、こめかみの小さな羽飾り
 HAT['angel'] = [cap(8.9, 9.6, '#fff6d6', 4.8), B(-4.4, 9.6, 3.3, 4.4, 10.8, 4.6, GD), B(-1.0, 9.0, 4.6, 1.0, 11.4, 5.0, GD2), B(-0.55, 9.6, 5.0, 0.55, 10.8, 5.4, BL)]
-for sx in (-1, 1):
-    HAT['angel'] += [B(sx * 4.8, 6.4, -0.8, sx * 5.6, 9.6, 1.0, GD), B(sx * 5.6, 5.6, -0.6, sx * 6.6, 9.0, 0.8, WH), B(sx * 6.2, 4.4, -0.4, sx * 7.2, 7.2, 0.6, IV)]
 # 光の輪: ふわふわ上下しながら、ゆっくり回る(1周 3.6 秒、上下は 1.8 秒)
 bob_st = ST((0, 13.2, 0), pos=(0, 1.1, 0), rot=(2.0, 0, 2.0), per=1.8, shape='sin')
 spin_st = ST((0, 13.2, 0), rot=(0, 360, 0), per=3.6, shape='spin')
@@ -453,6 +451,33 @@ ring = [B(-4.6, 12.6, -4.6, 4.6, 13.8, -3.2, GD), B(-4.6, 12.6, 3.2, 4.6, 13.8, 
         B(-4.6, 13.8, -4.6, 4.6, 14.2, -3.2, GL), B(-4.6, 13.8, 3.2, 4.6, 14.2, 4.6, GL), B(-4.6, 13.8, -3.2, -3.2, 14.2, 3.2, GL), B(3.2, 13.8, -3.2, 4.6, 14.2, 3.2, GL),
         B(-0.8, 12.4, 4.6, 0.8, 14.4, 5.0, BL), B(-0.8, 12.4, -5.0, 0.8, 14.4, -4.6, BL), B(4.6, 12.4, -0.8, 5.0, 14.4, 0.8, BL), B(-5.0, 12.4, -0.8, -4.6, 14.4, 0.8, BL)]
 HAT['angel'].append(G([bob_st, spin_st, ST((0, 0, 0), rot=(0.7, 0, 0), per=1.8, ph=0.1, shape='glow')], *ring))
+
+# ---- 長い髪(Cherry の姫カット風の横髪+Rin のふんわり量のある後ろ髪)。毛束ごとに根もとを軸にゆらゆら流れる(位相をずらして波打つ)
+HC, HL, HD = '#f2d46c', '#fff0a8', '#dcb44e'
+
+
+def lock(x0, x1, ytop, ybot, z0, z1, ph, sway=(5.0, 0.0, 2.5), per=3.0, col=None, tip=True):
+    col = col or HC
+    n = max(2, int((ytop - ybot) / 2.0))
+    boxes = []
+    for j in range(n):
+        ya, yb = ytop - (ytop - ybot) * j / n, ytop - (ytop - ybot) * (j + 1) / n
+        c = HL if (j == n - 1 and tip) else (HD if j % 2 else col)
+        boxes.append(B(x0, yb, z0, x1, ya, z1, c))
+    return G([ST(((x0 + x1) / 2, ytop, (z0 + z1) / 2), rot=sway, per=per, ph=ph, shape='sin')], *boxes)
+
+
+# 後ろ髪: 頭のうしろから腰まで、太い毛束を7本(長さと厚みを変えて量感を出す)
+cols = [(-4.8, -3.4, -8.5, 0.00), (-3.4, -2.0, -11.5, 0.10), (-2.0, -0.7, -10.0, 0.20), (-0.7, 0.7, -12.5, 0.30), (0.7, 2.0, -10.0, 0.40), (2.0, 3.4, -11.5, 0.50), (3.4, 4.8, -8.5, 0.60)]
+for i, (x0, x1, yb, ph) in enumerate(cols):
+    HAT['angel'].append(lock(x0, x1, 8.4, yb, -5.4 if i % 2 else -4.8, -4.0, ph))
+# 横髪(姫カット): 顔の両わきから胸まで長く垂れる。前に出して肩の前でゆれる
+HAT['angel'].append(lock(-5.8, -3.2, 8.4, -4.5, 2.4, 3.8, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
+HAT['angel'].append(lock(3.2, 5.8, 8.4, -4.5, 2.4, 3.8, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
+# 前髪: 額に落ちる毛束(ぱっつんぎみに3つ、先がちょっと揺れる)
+for cx, ph in ((-2.4, 0.0), (0.0, 0.35), (2.4, 0.7)):
+    HAT['angel'].append(lock(cx - 1.2, cx + 1.2, 9.4, 6.9, 4.05, 4.6, ph, sway=(8.0, 0.0, 0.0), per=2.2))
+
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
 BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD), B(-1.2, 8.0, -4.6, 1.2, 12.0, -2.0, WH)]
 for sx in (-1, 1):
@@ -573,7 +598,7 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
-    C('angel', 'Seraph', 'skin_pk_angel', H('#f6e7a4', '#fff6cc', 'swoop', 1.0, 2.0, '#c9a23c'), ('basic', '#4aa8ff'),
+    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'swoop', 1.0, 2.0, '#b88a24'), ('basic', '#4aa8ff'),
       ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
 ORIGINAL_FACE = {'angel'}
