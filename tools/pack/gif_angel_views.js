@@ -9,7 +9,7 @@ const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-
 const p=await b.newPage({viewport:{width:1920,height:1080}});
 p.on('pageerror',e=>console.log('E',e.message.slice(0,200)));
 await p.goto('file://'+viewer);await p.waitForTimeout(7000);
-await p.evaluate(()=>{const NONE={cape:'cape_none',pet:'pet_none',aura:'aura_none',hands:'hands_none'};window.__S={};
+await p.evaluate(()=>{const NONE={cape:'cape_none',pet:'pet_none',aura:'aura_none'};window.__S={};
 for(const k of ['drake','phoenix','unicorn','ghost','angel']){[...document.querySelectorAll('button')].find(b=>b.textContent.toLowerCase()==='pk_'+k).click();window.__S[k]=Object.assign({},__VD.cos,NONE);}
 const rs=[...document.getElementById('tagRanks').children];for(const r of ['developer','hyper']){const x=rs.find(x=>x.dataset.r===r);if(x&&!x.classList.contains('on'))x.click();}
 const nm=document.getElementById('tagName');nm.value='Arthur';nm.dispatchEvent(new Event('input',{bubbles:true}));

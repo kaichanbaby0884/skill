@@ -18,7 +18,7 @@ const names = Object.keys(P);
   p.on('pageerror', e => console.log('E:', e.message.slice(0, 300)));
   await p.goto('file://' + viewer); await p.waitForTimeout(7000);
   await p.evaluate(async names => {
-    const NONE = {cape:'cape_none', pet:'pet_none', aura:'aura_none', hands:'hands_none'};
+    const NONE = {cape:'cape_none', pet:'pet_none', aura:'aura_none'};
     window.__S = {}; window.__NONE = NONE;
     for (const k of names) { [...document.querySelectorAll('button')].find(b => b.textContent.toLowerCase() === 'pk_' + k).click(); window.__S[k] = Object.assign({}, __VD.cos, NONE); }
     window.__pose = j => { for (const n of Object.keys(tgt)) { const v = (j[n] || [0,0,0]).slice(); tgt[n] = v.slice(); cur[n] = v; } };
@@ -26,7 +26,7 @@ const names = Object.keys(P);
   }, names);
   const save = (n, d) => fs.writeFileSync(out + '/' + n + '.png', Buffer.from(d.split(',')[1], 'base64'));
   const shot = async (n, cosJs, cam, clock) => save(n, await p.evaluate(async ([cosJs, cam, clock]) => window.__shot(eval(cosJs), cam, clock), [cosJs, cam, clock]));
-  const G = "({skin:'skin_none', head:'head_none', eyebrows:'eyebrows_none', eyes:'eyes_none', hat:'hat_none', back:'back_none', body:'body_none', legs:'legs_none', shoes:'shoes_none', ...__NONE})";
+  const G = "({skin:'skin_none', head:'head_none', eyebrows:'eyebrows_none', eyes:'eyes_none', hat:'hat_none', back:'back_none', body:'body_none', legs:'legs_none', shoes:'shoes_none', hands:'hands_none', ...__NONE})";
   for (const k of names) {
     await p.evaluate(j => window.__pose(j), P[k][1]); await p.waitForTimeout(200);
     await shot('ch_' + k, `__S.${k}`, {yaw: P[k][0], pitch: 0.16, dist: k === 'drake' ? 200 : 175, ty: k === 'phoenix' ? 58 : 44}, CLOCK[k]);
@@ -43,12 +43,13 @@ const names = Object.keys(P);
     await shot('t_shoes_' + k, `({...${G}, shoes:__S.${k}.shoes})`, {yaw: 0.4, pitch: 0.2, dist: 55, ty: 9}, c);
   }
   for (const k of ['drake', 'ghost', 'angel']) await shot('t_skin_' + k, `({...${G}, skin:'skin_pk_${k}'})`, {yaw: 0.4, pitch: 0.12, dist: 120, ty: 38}, CLOCK[k]);
+  await shot('t_hands_angel', `({...${G}, skin:'skin_pk_greyhands', hands:__S.angel.hands})`, {yaw: 0.5, pitch: 0.12, dist: 70, ty: 22}, CLOCK.angel);       // 手の部品
   await shot('t_eyes_angel', `({...${G}, skin:'skin_pk_greyhead', eyes:__S.angel.eyes})`, {yaw: 0.3, pitch: 0.2, dist: 62, ty: 67}, CLOCK.angel);       // 完全オリジナルの目と眉
   await shot('t_eyebrows_angel', `({...${G}, skin:'skin_pk_greyhead', eyebrows:__S.angel.eyebrows})`, {yaw: 0.3, pitch: 0.2, dist: 62, ty: 67}, CLOCK.angel);
   await shot('face_drake', `({...${G}, skin:'skin_pk_head_drake', eyes:__S.drake.eyes, eyebrows:__S.drake.eyebrows, head:__S.drake.head})`, {yaw: 0.5, pitch: 0.16, dist: 62, ty: 67}, CLOCK.drake);
   for (const [id, t] of [['phoenixRise', 1.0], ['ghostFloat', 0.7]]) {
     await p.evaluate(([id, t]) => { window.__clock = 5; window.__emote.set(id); window.__emote.state.start -= t; }, [id, t]);
-    save('e_' + id, await p.evaluate(async () => { __VD.cos = Object.assign({}, {skin:'skin_grey', head:'head_none', eyebrows:'eyebrows_none', eyes:'eyes_none', hat:'hat_none', back:'back_none', body:'body_none', legs:'legs_none', shoes:'shoes_none'}, window.__NONE); Object.assign(__VD.cam, {tx:0, yaw:0.55, pitch:0.14, dist:135, ty:40}); render(); await new Promise(r => setTimeout(r, 250)); render(); return cv.toDataURL('image/png'); }));
+    save('e_' + id, await p.evaluate(async () => { __VD.cos = Object.assign({}, {skin:'skin_grey', head:'head_none', eyebrows:'eyebrows_none', eyes:'eyes_none', hat:'hat_none', back:'back_none', body:'body_none', legs:'legs_none', shoes:'shoes_none', hands:'hands_none'}, window.__NONE); Object.assign(__VD.cam, {tx:0, yaw:0.55, pitch:0.14, dist:135, ty:40}); render(); await new Promise(r => setTimeout(r, 250)); render(); return cv.toDataURL('image/png'); }));
     await p.evaluate(() => window.__emote.set(''));
   }
   await b.close(); console.log('captured');

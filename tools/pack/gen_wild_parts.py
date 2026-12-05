@@ -342,6 +342,7 @@ def ST(piv, rot=(0, 0, 0), per=2.0, ph=0.0, shape='sin', bias=(0, 0, 0), pos=(0,
 
 HAT = {}
 BACK = {}
+HANDS = {}
 
 # ---- Ember(Little Dragon): 角は止まり、背中の翼がゆっくり羽ばたく
 GR, GR2, OR, OR2, CR = '#2f7a46', '#235c35', '#ef8a3c', '#c9602a', '#f6d98a'
@@ -526,6 +527,8 @@ def angel_wing(sx):
     根もとの線(肩→外へ)に沿って羽を植え、列ごとに前から奥へ重ねる。羽は先へ反る(曲がる)4つの箱+軸。"""
     fe = []
     st = ST((sx * 1.8, 10.0, -3.6), rot=(0, sx * 12, 0), bias=(0, sx * 12, sx * 14), per=3.6, shape='flap')
+    off = ST((0, 0, 0), pos=(sx * 1.4, 0.0, -2.0), per=1.0, shape='one')     # 羽を外・うしろへずらして、後ろ髪が見えるようにする
+    stl = [off, st]
 
     def feather(root, ang, L, w, z0, c0, c1, curve=5.0):
         x, y = root
@@ -541,7 +544,7 @@ def angel_wing(sx):
             a += curve
         # 羽1枚ごとに、根もとを軸にふわふわ揺れる(長い羽ほど大きく、1枚ずつずれて波打つ)
         rip = ST((sx * root[0], root[1], 0), rot=(0, 0, sx * min(7.0, 1.2 + L * 0.3)), per=2.4, ph=(idx % 17) * 0.06 + root[0] * 0.03, shape='sin')
-        fe.append(G([st, rip, ST((0, 0, 0), rot=(0.86, 0, 0), per=2.6, ph=1.0 - (root[0] * 0.05 + L * 0.02), shape='glow')], *mine))
+        fe.append(G([off, st, rip, ST((0, 0, 0), rot=(0.86, 0, 0), per=2.6, ph=1.0 - (root[0] * 0.05 + L * 0.02), shape='glow')], *mine))
         return
 
     # (列, 根もとの始点, 終点, 枚数, 角度の始〜終, 長さ(最小,最大), 幅, z, 色)
@@ -566,7 +569,7 @@ def angel_wing(sx):
             feather(root, th, ln, wd, z0 + (0.1 if k % 2 else 0), WH if k % 2 else IV, WH, curve=-3.0)
     bone = B(sx * 1.0, 9.0, -3.2, sx * 6.2, 10.4, -2.6, GD, sx * 38, (sx * 1.0, 9.4, 0))
     glow = []
-    return [G(st, bone)] + glow + fe
+    return [G(stl, bone)] + glow + fe
 
 
 
@@ -589,28 +592,39 @@ for sx_, sz_ in ((1, 0), (-1, 0), (0, 1), (0, -1)):
 for sx_ in (-1, 1):
     for sz_ in (-1, 1):
         rays += [B(min(sx_ * 5.0, sx_ * 6.6), 12.9, min(sz_ * 5.0, sz_ * 6.6), max(sx_ * 5.0, sx_ * 6.6), 13.5, max(sz_ * 5.0, sz_ * 6.6), GLG)]
-HAT['angel'].append(G([bob_st, spin_st, GLOWS(0.5, 1.8, 0.3)], *rays))
+HAT['angel'].append(G([bob_st, spin_st, GLOWS(0.75, 1.8, 0.3)], *rays))
 # 背中の後光(太陽のような放射): 羽のうしろの金のとげが光る
 sun = [B(-0.5, 9.0, -3.5, 0.5, 9.0 + 9.0, -3.1, GLG, a, (0, 9.0, 0)) for a in (-80, -50, -25, 0, 25, 50, 80)]
 sun += [B(-0.5, 9.0, -3.5, 0.5, 9.0 + 6.0, -3.1, GLW, a, (0, 9.0, 0)) for a in (-65, -37, -12, 12, 37, 65)]
 BACK['angel'].append(G([ST((0, 9.0, -3.3), rot=(0, 0, 6), per=7.0, shape='sin'), GLOWS(0.5, 2.4)], *sun))
 BACK['angel'] += [B(-1.6, 7.4, -3.7, 1.6, 10.6, -3.1, GD), B(-0.8, 8.0, -4.1, 0.8, 10.0, -3.7, GLW)]
 # 胸の大きな光る核と、金のふち取り
-core = [B(-1.1, 6.4, 2.9, 1.1, 8.8, 3.5, GLW), B(-2.0, 7.2, 2.9, 2.0, 8.0, 3.4, GLG), B(-0.5, 8.8, 2.9, 0.5, 9.8, 3.4, GLG), B(-0.5, 5.4, 2.9, 0.5, 6.4, 3.4, GLG)]
-BACK['angel'].append(G([GLOWS(0.35, 1.6)], *core))
+core = [B(-1.1, 6.4, 2.9, 1.1, 8.8, 3.5, GLG), B(-2.0, 7.2, 2.9, 2.0, 8.0, 3.4, GLG), B(-0.5, 8.8, 2.9, 0.5, 9.8, 3.4, GLG), B(-0.5, 5.4, 2.9, 0.5, 6.4, 3.4, GLG)]
+BACK['angel'].append(G([GLOWS(0.72, 1.6)], *core))
 BACK['angel'] += [B(-2.4, 6.0, 2.5, -1.8, 9.4, 2.9, GD2), B(1.8, 6.0, 2.5, 2.4, 9.4, 2.9, GD2)]
 # 肩から垂れる光る房飾り(肩当ての前)と、すその房
 tass = []
 for sx_ in (-1, 1):
-    tass += [B(sx_ * 6.8, 8.0, 1.2, sx_ * 7.6, 10.2, 2.0, GLG), B(sx_ * 7.0, 6.8, 1.4, sx_ * 7.4, 8.0, 1.8, GLW)]
+    pass
 for cx in (-3.6, -1.8, 0.0, 1.8, 3.6):
-    tass += [B(cx - 0.3, -8.4, 2.5, cx + 0.3, -6.4, 2.9, GLG), B(cx - 0.4, -9.0, 2.5, cx + 0.4, -8.4, 2.9, GLW)]
-BACK['angel'].append(G([GLOWS(0.45, 2.0, 0.2)], *tass))
+    tass += [B(cx - 0.3, -8.4, 2.5, cx + 0.3, -6.4, 2.9, GLG), B(cx - 0.4, -9.0, 2.5, cx + 0.4, -8.4, 2.9, GLG)]
+BACK['angel'].append(G([GLOWS(0.7, 2.0, 0.2)], *tass))
 # 背中から長く垂れる飾り帯(2本、ゆらゆら)
 for sx_, ph_ in ((-1, 0.0), (1, 0.5)):
     sash = [B(sx_ * 1.0 - 0.9, -7.0, -3.0, sx_ * 1.0 + 0.9, 8.2, -2.6, WH), B(sx_ * 1.0 - 0.9, -7.0, -3.0, sx_ * 1.0 - 0.5, 8.2, -2.55, GD), B(sx_ * 1.0 + 0.5, -7.0, -3.0, sx_ * 1.0 + 0.9, 8.2, -2.55, GD),
             B(sx_ * 1.0 - 0.9, -8.2, -3.0, sx_ * 1.0 + 0.9, -7.0, -2.6, GD2)]
     BACK['angel'].append(G([ST((sx_ * 1.0, 8.2, -2.8), rot=(7, 0, sx_ * 3), per=3.2, ph=ph_, shape='sin')], *sash))
+
+
+# ---- 手の部品(Hands スロット): 金の籠手+羽の手首飾り+光る宝石。左腕の部品を作ると右腕には鏡写しで付く
+hd = [B(-1.7, -12.6, -2.7, 3.2, -9.6, 2.7, WH), B(-1.8, -12.8, -2.8, 3.3, -12.0, 2.8, GD), B(-1.8, -9.8, -2.8, 3.3, -9.2, 2.8, GD),
+      B(-1.9, -9.2, -2.9, 3.4, -8.4, 2.9, GD2), B(-1.7, -8.4, -2.7, 3.2, -7.6, 2.7, IV)]
+hd_gem = [B(0.2, -11.6, 2.8, 1.8, -10.0, 3.3, BL), B(0.2, -11.6, -3.3, 1.8, -10.0, -2.8, BL)]
+hd_fe = []
+for k, (a_, L_, c_) in enumerate(((-30, 3.6, WH), (-52, 4.8, IV), (-74, 5.8, WH), (-96, 4.8, IV), (-118, 3.6, WH))):
+    hd_fe.append(B(-1.0, -9.2 - 0.0, 2.9, -1.0 + L_, -8.4, 3.5, c_, a_, (-1.0, -8.8, 0)))
+    hd_fe.append(B(-1.0, -9.2 - 0.0, -3.5, -1.0 + L_, -8.4, -2.9, c_, a_, (-1.0, -8.8, 0)))
+HANDS['angel'] = hd + [G([GLOWS(0.35, 1.8, 0.2)], *hd_gem), G([ST((0.2, -9.0, 0), rot=(0, 0, 5), per=2.6, shape='sin')], *hd_fe)]
 
 BACK['angel'] += angel_wing(1) + angel_wing(-1)
 # 宝石は自分で光る(明るさが脈打つ)
@@ -619,7 +633,7 @@ for lst in (HAT['angel'], BACK['angel']):
     for b in gem:
         lst.remove(b)
     if gem:
-        lst.append(G([ST((0, 0, 0), rot=(0.3, 0, 0), per=1.8, shape='glow')], *gem))
+        lst.append(G([ST((0, 0, 0), rot=(0.55, 0, 0), per=1.8, shape='glow')], *gem))
 
 CH = [
     C('drake', 'Ember', 'skin_pk_drake', H('#2e7d4f', '#5fae5a', 'spikes', 4.0, 2.0, '#1d4f32'), ('basic', '#e0b030'),
@@ -639,7 +653,7 @@ OFFICIAL_FACE = {'phoenix': ('eyes_0_3', 'eyebrows_3_2'), 'unicorn': ('eyes_2_1'
 ATT, ATTEX = {}, {}
 
 
-def build(aid, boxes, dest, node):
+def build(aid, boxes, dest, node, mirror=0):
     if not boxes:
         return
     stat = [b for b in boxes if b[0] != 'G']
@@ -652,7 +666,7 @@ def build(aid, boxes, dest, node):
         for x0, y0, z0, x1, y1, z1, c, rz, piv in bs:
             lo, hi = (min(x0, x1), min(y0, y1), min(z0, z1)), (max(x0, x1), max(y0, y1), max(z0, z1))
             m.box(lo, hi, c, xf=rot('z', rz, piv=piv)) if rz else m.box(lo, hi, c)
-        return {'dest': dest, 'node': node, 'texName': aid + '_tex', 'pos': [round(v, 5) for v in m.pos], 'uv': [round(v, 5) for v in m.uv], 'idx': m.idx}
+        return {'dest': dest, 'node': node, 'mirror': mirror, 'texName': aid + '_tex', 'pos': [round(v, 5) for v in m.pos], 'uv': [round(v, 5) for v in m.uv], 'idx': m.idx}
     parts = [mesh(stat)] if stat else []
     for _, stages, bs in groups:
         p = mesh(bs)
@@ -665,6 +679,8 @@ def build(aid, boxes, dest, node):
 for c in CH:
     build('hat_pk_' + c['key'], HAT[c['key']], 'Head', 'HeadMesh')
     build('back_pk_' + c['key'], BACK[c['key']], 'TorsoNode', 'BodyMesh_back')
+    if c['key'] in HANDS:
+        build('hands_pk_' + c['key'], HANDS[c['key']], 'LeftArm', 'ArmLeftMesh', 1)
 
 # ---------------------------------------------------------------- 専用の肌(Ember: ウロコの緑 / Wisp: 青白いおばけ)
 def drake_skin(name, n, x, y, z, i, j, w, h):
@@ -715,6 +731,8 @@ for c in CH:
         assert eid in CELLS and bid in CELLS, (k, eid, bid)
     PRESETS['pk_' + k] = {'skin': c['skin'], 'head': 'head_pk_' + k, 'eyebrows': bid, 'eyes': eid, 'hat': 'hat_pk_' + k, 'back': 'back_pk_' + k,
                           'body': 'body_pk_' + k, 'legs': 'legs_pk_' + k, 'shoes': 'shoes_pk_' + k}
+    if k in HANDS:
+        PRESETS['pk_' + k]['hands'] = 'hands_pk_' + k
 
 
 # ---- 部品サムネ用の灰色の人形(公式の見本に合わせて、頭だけ・手だけ・足だけ)
@@ -752,6 +770,7 @@ function animAttach(aw,A){
     let f=Math.sin(w);
     if(g.shape==='flap')f=Math.sin(w)+0.28*Math.sin(2*w-0.6);
     else if(g.shape==='spin')f=u;
+    else if(g.shape==='one')f=1;
     else if(g.shape==='twitch'){const q=((u%1)+1)%1;f=q<0.14?Math.sin(q/0.14*Math.PI):0;}
     const r=g.rot,b=g.bias,p=g.pos,c=g.scl,v=g.piv;
     aw=M4Mul(aw,M4T((v[0]+p[0]*f)*k,(v[1]+p[1]*f)*k,(v[2]+p[2]*f)*k));
@@ -769,6 +788,12 @@ for a, b in (('chainPath:p.chainPath,', 'chainPath:p.chainPath,anim:p.anim,'), (
 a = "gl.uniform1f(loc.uMode,3);gl.uniform1f(loc.uA,1);\n  gl.uniform1f(loc.uCM,0);"
 assert s.count(a) == 1
 s = s.replace(a, a + "if(window.__gk!=null){const q=window.__gk*255;gl.uniform1f(loc.uCM,1);gl.uniform3f(loc.uCol,q,q,q);}")
+a = "for(const layer of ['back','cape','body','legs','shoes','eyes','head','hat']){"
+assert s.count(a) == 1
+s = s.replace(a, "for(const layer of ['back','cape','body','legs','shoes','eyes','head','hat','hands']){")
+a = "if(rd)drawAttachMesh(cid,pi,M4Mul(parentWorld(rd),M4Scale3(-1,1,1)),true);"
+assert s.count(a) == 1
+s = s.replace(a, "if(rd){let mw=M4Mul(parentWorld(rd),M4Scale3(-1,1,1));window.__gk=null;if(p.anim)mw=animAttach(mw,p.anim);drawAttachMesh(cid,pi,mw,true);}")
 # ---- ランクの見本ボタン(元のビューアが持っているものだけ)
 a = 'const attachBufs={},attachTexes={},attachImg={};'
 assert s.count(a) == 1
