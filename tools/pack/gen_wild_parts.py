@@ -453,6 +453,9 @@ ring = [B(-4.6, 12.6, -4.6, 4.6, 13.8, -3.2, GD), B(-4.6, 12.6, 3.2, 4.6, 13.8, 
         B(-4.6, 13.8, -4.6, 4.6, 14.2, -3.2, GL), B(-4.6, 13.8, 3.2, 4.6, 14.2, 4.6, GL), B(-4.6, 13.8, -3.2, -3.2, 14.2, 3.2, GL), B(3.2, 13.8, -3.2, 4.6, 14.2, 3.2, GL),
         B(-0.8, 12.4, 4.6, 0.8, 14.4, 5.0, BL), B(-0.8, 12.4, -5.0, 0.8, 14.4, -4.6, BL), B(4.6, 12.4, -0.8, 5.0, 14.4, 0.8, BL), B(-5.0, 12.4, -0.8, -4.6, 14.4, 0.8, BL)]
 HAT['angel'].append(G([bob_st, spin_st], *ring))
+# 輪の光: 内側の明るい細い輪が、脈打つように膨らんだり縮んだりする(不透明)
+halo_gl = [B(-3.4, 13.0, -3.4, 3.4, 13.4, -3.0, GL), B(-3.4, 13.0, 3.0, 3.4, 13.4, 3.4, GL), B(-3.4, 13.0, -3.0, -3.0, 13.4, 3.0, GL), B(3.0, 13.0, -3.0, 3.4, 13.4, 3.0, GL)]
+HAT['angel'].append(G([bob_st, spin_st, ST((0, 13.2, 0), scl=(0.3, 0.0, 0.3), per=1.6, shape='sin')], *halo_gl))
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
 BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD), B(-1.2, 8.0, -4.6, 1.2, 12.0, -2.0, WH)]
 for sx in (-1, 1):
@@ -468,17 +471,23 @@ def angel_wing(sx):
     """参考: 天使の羽(上が丸く盛り上がり、長い風切り羽が下へ、外へゆるく反りながら垂れる)。
     根もとの線(肩→外へ)に沿って羽を植え、列ごとに前から奥へ重ねる。羽は先へ反る(曲がる)4つの箱+軸。"""
     fe = []
+    st = ST((sx * 1.8, 10.0, -3.6), rot=(0, sx * 12, 0), bias=(0, sx * 12, sx * 14), per=3.6, shape='flap')
 
     def feather(root, ang, L, w, z0, c0, c1, curve=5.0):
         x, y = root
         a = ang
         n = 5
+        mine = []
+        idx = len(fe)
         for j, (f, ww, col) in enumerate(zip((0.26, 0.52, 0.74, 0.90, 1.0), (0.78, 1.0, 0.98, 0.82, 0.5), (c0, c0, c1, c1, CRM))):
             seg = L * (f - ([0, 0.26, 0.52, 0.74, 0.90][j]))
-            fe.append(B(sx * x, y - w * ww / 2, z0, sx * (x + seg), y + w * ww / 2, z0 + 0.5, col, sx * a, (sx * x, y, 0)))
+            mine.append(B(sx * x, y - w * ww / 2, z0, sx * (x + seg), y + w * ww / 2, z0 + 0.5, col, sx * a, (sx * x, y, 0)))
             r = math.radians(a)
             x, y = x + seg * math.cos(r), y + seg * math.sin(r)
             a += curve
+        # 羽1枚ごとに、根もとを軸にふわふわ揺れる(長い羽ほど大きく、1枚ずつずれて波打つ)
+        rip = ST((sx * root[0], root[1], 0), rot=(0, 0, sx * min(7.0, 1.2 + L * 0.3)), per=2.4, ph=(idx % 17) * 0.06 + root[0] * 0.03, shape='sin')
+        fe.append(G([st, rip], *mine))
         return
 
     # (列, 根もとの始点, 終点, 枚数, 角度の始〜終, 長さ(最小,最大), 幅, z, 色)
@@ -502,8 +511,13 @@ def angel_wing(sx):
             root = (7.6 + rr * math.cos(math.radians(th)), 12.2 + rr * 0.9 * math.sin(math.radians(th)))
             feather(root, th, ln, wd, z0 + (0.1 if k % 2 else 0), WH if k % 2 else IV, WH, curve=-3.0)
     bone = B(sx * 1.0, 9.0, -3.2, sx * 6.2, 10.4, -2.6, GD, sx * 38, (sx * 1.0, 9.4, 0))
-    st = ST((sx * 1.8, 10.0, -3.6), rot=(0, sx * 12, 0), bias=(0, sx * 12, sx * 14), per=3.6, shape='flap')
-    return [G(st, bone, *fe)]
+    # 光: 羽先や羽の面に、きらめく光の粒が1つずつずれて明るく膨らんでは縮む(不透明の粒。透明板は暗く見えるので使わない)
+    sp = []
+    for k, (px, py) in enumerate(((13.5, 2.0), (11.0, 3.5), (8.5, 4.0), (6.0, 4.5), (4.0, 6.5), (15.0, 9.5), (12.5, 13.0), (9.0, 15.8), (6.0, 16.8), (10.0, 8.0), (7.0, 9.5), (13.0, 6.0))):
+        c = (px, py)
+        sp.append(G([st, ST((sx * c[0], c[1], -6.3), scl=(0.85, 0.85, 0.85), per=1.8, ph=k * 0.19, shape='sin')], B(sx * (c[0] - 0.55), c[1] - 0.55, -6.9, sx * (c[0] + 0.55), c[1] + 0.55, -6.2, '#fffbe0' if k % 2 else GL)))
+    glow = sp
+    return [G(st, bone)] + glow + fe
 
 
 BACK['angel'] += angel_wing(1) + angel_wing(-1)

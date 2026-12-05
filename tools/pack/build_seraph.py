@@ -11,6 +11,10 @@ assert n == 1
 c, n = re.subn(r'(<div class="StoreCharacterName">)Infernal', r'\g<1>Seraph', c)
 assert n == 1
 s = s[:st + len(card)] + c + s[st + len(card):]
+for sid in ('winter2026Snowman', 'winter2026Jolly'):      # 冬のキャラは今日の新作ではないので NEW を外す
+    i = s.index('data-store-item="%s"' % sid)
+    j = s.index('<span class="StoreCharacterNew"><span class="NewBadge">NEW</span></span>', i)
+    s = s[:j] + s[j + len('<span class="StoreCharacterNew"><span class="NewBadge">NEW</span></span>'):]
 s = wallet(s)
 s = s.replace('</body>', '<script>var h=[...document.querySelectorAll(".StoreSectionDividerTitle")].find(function(x){return x.textContent==="Characters"}),e=document.querySelector(".Store");if(h&&e)e.scrollTop+=h.getBoundingClientRect().top-e.getBoundingClientRect().top-60;</script></body>', 1)
 open(os.path.join(HERE, 'store_seraph.html'), 'w', encoding='utf-8').write(s)
