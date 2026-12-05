@@ -80,7 +80,7 @@ def hair_fn(h):
         f = h['fringe']
         ax = abs(x)
         if f == 'hime':          # 姫カット(Cherry風): ぱっつんの前髪を眉の上でまっすぐ切り、顔のわきの毛は頬まで長く落とす
-            return 1.0 if ax > 3.3 else 7.1
+            return 1.0 if ax > 3.3 else 5.9
         if f == 'part':          # 真ん中分けのカーテンバング: 分け目から左右へ流れ、毛先がぎざぎざ
             return 8.4 - min(max(ax - 0.5, 0.0), 2.8) * 0.62 + (0.8 if int(ax * 1.7) % 2 else 0.0)
         if f == 'swoop':
@@ -520,7 +520,7 @@ for sx in (-1, 1):                                  # 外がわの後ろ髪(肩�
 HAT['angel'].extend(lock(-5.8, -3.6, 8.4, -4.5, 2.4, 3.6, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
 HAT['angel'].extend(lock(3.6, 5.8, 8.4, -4.5, 2.4, 3.6, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
 # 前髪(姫カット): 額の上に、眉の上でまっすぐ切りそろえた厚い前髪(髪の箱の外に出す。動かさない)。5房で、毛先を少しだけ段にする
-for i, (cx, yb) in enumerate(((-2.56, 7.1), (-1.28, 7.3), (0.0, 7.1), (1.28, 7.3), (2.56, 7.1))):
+for i, (cx, yb) in enumerate(((-2.56, 5.9), (-1.28, 6.2), (0.0, 5.9), (1.28, 6.2), (2.56, 5.9))):
     HAT['angel'] += [B(cx - 0.64, yb, 4.85, cx + 0.64, 9.5, 5.4, HC), B(cx - 0.64, yb, 4.85, cx + 0.64, yb + 0.5, 5.4, HL)]
 
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
@@ -656,7 +656,7 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
-    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'hime', 1.0, 2.0, '#a8761a'), ('basic', '#4aa8ff'),
+    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'hime', 1.0, 2.0, '#a8761a'), ('basic', '#ffc83a'),
       ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
 ORIGINAL_FACE = {'angel'}
@@ -737,7 +737,11 @@ for c in CH:
     put('shoes_pk_' + k, paint(LEGS, shoes_fn(*c['shoes'], k in ('phoenix', 'drake'))))
     if k in ORIGINAL_FACE:                       # 目と眉も、公式のセルを使わない完全オリジナル
         eid, bid = 'eyes_pk_' + k, 'eyebrows_pk_' + k
-        put(eid, eye_img(es, ec)); put(bid, brow_img(h['brow']))
+        put(eid, eye_img(es, ec))
+        if k == 'angel':
+            bid = 'eyebrows_none'                  # 眉はなし
+        else:
+            put(bid, brow_img(h['brow']))
     else:
         eid, bid = OFFICIAL_FACE[k]
         assert eid in CELLS and bid in CELLS, (k, eid, bid)
