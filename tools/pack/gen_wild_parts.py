@@ -80,7 +80,7 @@ def hair_fn(h):
         f = h['fringe']
         ax = abs(x)
         if f == 'hime':          # 姫カット(Cherry風): ぱっつんの前髪を眉の上でまっすぐ切り、顔のわきの毛は頬まで長く落とす
-            return 1.0 if ax > 3.3 else 7.4
+            return 1.0 if ax > 3.3 else 7.1
         if f == 'part':          # 真ん中分けのカーテンバング: 分け目から左右へ流れ、毛先がぎざぎざ
             return 8.4 - min(max(ax - 0.5, 0.0), 2.8) * 0.62 + (0.8 if int(ax * 1.7) % 2 else 0.0)
         if f == 'swoop':
@@ -471,7 +471,7 @@ def H(col, light, fringe, side=3.0, back=1.0, brow=None):
 WH, IV, GD, GL, SKY, BL = '#ffffff', '#eaf2ff', '#ffd84a', '#fff2a8', '#bcd8ff', '#4aa8ff'
 CRM, GD2 = '#fff3d0', '#d9a82a'
 # 頭: 金の額飾り+青い宝石、こめかみの小さな羽飾り
-HAT['angel'] = [cap(8.9, 9.6, '#fff6d6', 4.8), B(-4.4, 9.6, 3.3, 4.4, 10.8, 4.6, GD), B(-1.0, 9.0, 4.6, 1.0, 11.4, 5.0, GD2), B(-0.55, 9.6, 5.0, 0.55, 10.8, 5.4, BL)]
+HAT['angel'] = [cap(8.9, 9.6, '#f2d46c', 4.8), B(-4.4, 9.6, 3.3, 4.4, 10.8, 4.6, GD), B(-1.0, 9.0, 4.6, 1.0, 11.4, 5.0, GD2), B(-0.55, 9.6, 5.0, 0.55, 10.8, 5.4, BL)]
 # 光の輪: ふわふわ上下しながら、ゆっくり回る(1周 3.6 秒、上下は 1.8 秒)
 bob_st = ST((0, 13.2, 0), pos=(0, 1.1, 0), rot=(2.0, 0, 2.0), per=1.8, shape='sin')
 spin_st = ST((0, 13.2, 0), rot=(0, 360, 0), per=3.6, shape='spin')
@@ -484,31 +484,43 @@ HAT['angel'].append(G([bob_st, spin_st, ST((0, 0, 0), rot=(0.7, 0, 0), per=1.8, 
 HC, HL, HD = '#f2d46c', '#fff0a8', '#dcb44e'
 
 
-def lock(x0, x1, ytop, ybot, z0, z1, ph, sway=(5.0, 0.0, 2.5), per=3.0, taper=True):
-    """なめらかな1枚の毛束(しま模様にしない)。根もとは濃い金、毛先に向かって明るくなり、先は細くとがる。"""
-    n = max(3, int((ytop - ybot) / 1.6))
-    boxes = []
+def chain(px, pz, ytop, ybot, n, mk, ph, amp, per=3.2, lag=0.08):
+    """Bloxd のケープのように、上から下へ波が伝わってなめらかにしなる布/髪。
+    n 個の節(上から順)が、それぞれ自分の継ぎ目を軸に少しずつ曲がる。節 j は j 番目までの全部の曲がりを重ねて受けるので、先ほど大きく振れ、位相が少しずつ遅れて波が伝わる。"""
+    out = []
+    stages = []
+    h = (ytop - ybot) / n
     for j in range(n):
-        ya, yb = ytop - (ytop - ybot) * j / n, ytop - (ytop - ybot) * (j + 1) / n
+        ya, yb = ytop - j * h, ytop - (j + 1) * h
+        stages.append(ST((px, ya, pz), rot=amp, per=per, ph=ph - j * lag, shape='sin'))
+        out.append(G(list(stages), *mk(j, ya, yb + (-0.15 if j < n - 1 else 0.0))))
+    return out
+
+
+def lock(x0, x1, ytop, ybot, z0, z1, ph, sway=(5.0, 0.0, 2.5), per=3.0, taper=True):
+    """なめらかな1枚の髪/房(縞にしない)。根もとは濃い金、毛先に向かって明るく、先は細くとがる。節ごとに曲がる(chain)。"""
+    n = max(4, int((ytop - ybot) / 1.5))
+
+    def mk(j, ya, yb):
         t = j / (n - 1)
         c = HC if t < 0.55 else (HM if t < 0.85 else HL)
         ins = 0.0 if (not taper or j < n - 2) else (0.35 if j == n - 2 else 0.8)
-        boxes.append(B(x0 + ins, yb, z0, x1 - ins, ya, z1, c))
-    return G([ST(((x0 + x1) / 2, ytop, (z0 + z1) / 2), rot=sway, per=per, ph=ph, shape='sin')], *boxes)
+        return [B(x0 + ins, yb, z0, x1 - ins, ya, z1, c)]
+    return chain((x0 + x1) / 2, (z0 + z1) / 2, ytop, ybot, n, mk, ph, (sway[0] * 0.28, 0.0, sway[2] * 0.28), per)
 
 
 HM = '#f7e08a'
 # 後ろ髪: 頭のうしろから腰まで、幅広のなめらかな髪を3枚(長さを少しずつ変え、位相をずらして波のように流れる)。外がわは少し広がる
 back_panels = [(-5.0, -1.7, -11.0, 0.00, -5.0), (-1.7, 1.7, -13.0, 0.20, -5.4), (1.7, 5.0, -11.0, 0.40, -5.0)]
 for x0, x1, yb, ph, zb in back_panels:
-    HAT['angel'].append(lock(x0, x1, 8.4, yb, zb, -4.0, ph, sway=(4.5, 0.0, 1.5), per=3.4))
+    HAT['angel'].extend(lock(x0, x1, 8.4, yb, zb, -4.0, ph, sway=(4.5, 0.0, 1.5), per=3.4))
 for sx in (-1, 1):                                  # 外がわの後ろ髪(肩に沿って流れる)
-    HAT['angel'].append(lock(min(sx * 4.6, sx * 6.2), max(sx * 4.6, sx * 6.2), 7.6, -7.5, -4.2, -1.0, 0.1 if sx < 0 else 0.55, sway=(4.0, 0.0, sx * 5.0), per=3.0))
+    HAT['angel'].extend(lock(min(sx * 4.6, sx * 6.2), max(sx * 4.6, sx * 6.2), 7.6, -7.5, -4.2, -1.0, 0.1 if sx < 0 else 0.55, sway=(4.0, 0.0, sx * 5.0), per=3.0))
 # 横髪(顔まわりの長い毛束): 顔の両わきから胸まで
-HAT['angel'].append(lock(-5.8, -3.6, 8.4, -4.5, 2.4, 3.6, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
-HAT['angel'].append(lock(3.6, 5.8, 8.4, -4.5, 2.4, 3.6, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
+HAT['angel'].extend(lock(-5.8, -3.6, 8.4, -4.5, 2.4, 3.6, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
+HAT['angel'].extend(lock(3.6, 5.8, 8.4, -4.5, 2.4, 3.6, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
 # 前髪(姫カット): 額の上に、眉の上でまっすぐ切りそろえた厚い前髪(髪の箱の外に出す。動かさない)。5房で、毛先を少しだけ段にする
-for i, (cx, yb) in enumerate(((-2.56, 7.4), (-1.28, 7.6), (0.0, 7.4), (1.28, 7.6), (2.56, 7.4))):
+for i, (cx, yb) in enumerate(((-2.56, 7.1), (-1.28, 7.3), (0.0, 7.1), (1.28, 7.3), (2.56, 7.1))):
     HAT['angel'] += [B(cx - 0.64, yb, 4.85, cx + 0.64, 9.5, 5.4, HC), B(cx - 0.64, yb, 4.85, cx + 0.64, yb + 0.5, 5.4, HL)]
 
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
@@ -609,11 +621,11 @@ for sx_ in (-1, 1):
 for cx in (-3.6, -1.8, 0.0, 1.8, 3.6):
     tass += [B(cx - 0.3, -8.4, 2.5, cx + 0.3, -6.4, 2.9, GLG), B(cx - 0.4, -9.0, 2.5, cx + 0.4, -8.4, 2.9, GLG)]
 BACK['angel'].append(G([GLOWS(0.7, 2.0, 0.2)], *tass))
-# 背中から長く垂れる飾り帯(2本、ゆらゆら)
-for sx_, ph_ in ((-1, 0.0), (1, 0.5)):
-    sash = [B(sx_ * 1.0 - 0.9, -7.0, -3.0, sx_ * 1.0 + 0.9, 8.2, -2.6, WH), B(sx_ * 1.0 - 0.9, -7.0, -3.0, sx_ * 1.0 - 0.5, 8.2, -2.55, GD), B(sx_ * 1.0 + 0.5, -7.0, -3.0, sx_ * 1.0 + 0.9, 8.2, -2.55, GD),
-            B(sx_ * 1.0 - 0.9, -8.2, -3.0, sx_ * 1.0 + 0.9, -7.0, -2.6, GD2)]
-    BACK['angel'].append(G([ST((sx_ * 1.0, 8.2, -2.8), rot=(7, 0, sx_ * 3), per=3.2, ph=ph_, shape='sin')], *sash))
+# 背中から長く垂れる飾り帯(2本。同時に・同じ向きに、ケープのようになめらかに動く)
+for sx_ in (-1, 1):
+    def mk_sash(j, ya, yb, sx_=sx_):
+        return [B(sx_ * 1.0 - 0.9, yb, -3.0, sx_ * 1.0 + 0.9, ya, -2.6, WH), B(sx_ * 1.0 - 0.9, yb, -3.0, sx_ * 1.0 - 0.5, ya, -2.55, GD), B(sx_ * 1.0 + 0.5, yb, -3.0, sx_ * 1.0 + 0.9, ya, -2.55, GD)] + ([B(sx_ * 1.0 - 0.9, yb - 1.2, -3.0, sx_ * 1.0 + 0.9, yb, -2.6, GD2)] if j == 9 else [])
+    BACK['angel'] += chain(sx_ * 1.0, -2.8, 8.2, -7.0, 10, mk_sash, 0.0, (2.4, 0.0, 0.8), per=3.2, lag=0.09)
 
 
 # ---- 手の部品(Hands スロット): 金の籠手+羽の手首飾り+光る宝石。左腕の部品を作ると右腕には鏡写しで付く
