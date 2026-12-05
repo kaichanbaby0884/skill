@@ -452,10 +452,7 @@ spin_st = ST((0, 13.2, 0), rot=(0, 360, 0), per=3.6, shape='spin')
 ring = [B(-4.6, 12.6, -4.6, 4.6, 13.8, -3.2, GD), B(-4.6, 12.6, 3.2, 4.6, 13.8, 4.6, GD), B(-4.6, 12.6, -3.2, -3.2, 13.8, 3.2, GD), B(3.2, 12.6, -3.2, 4.6, 13.8, 3.2, GD),
         B(-4.6, 13.8, -4.6, 4.6, 14.2, -3.2, GL), B(-4.6, 13.8, 3.2, 4.6, 14.2, 4.6, GL), B(-4.6, 13.8, -3.2, -3.2, 14.2, 3.2, GL), B(3.2, 13.8, -3.2, 4.6, 14.2, 3.2, GL),
         B(-0.8, 12.4, 4.6, 0.8, 14.4, 5.0, BL), B(-0.8, 12.4, -5.0, 0.8, 14.4, -4.6, BL), B(4.6, 12.4, -0.8, 5.0, 14.4, 0.8, BL), B(-5.0, 12.4, -0.8, -4.6, 14.4, 0.8, BL)]
-HAT['angel'].append(G([bob_st, spin_st], *ring))
-# 輪の光: 内側の明るい細い輪が、脈打つように膨らんだり縮んだりする(不透明)
-halo_gl = [B(-3.4, 13.0, -3.4, 3.4, 13.4, -3.0, GL), B(-3.4, 13.0, 3.0, 3.4, 13.4, 3.4, GL), B(-3.4, 13.0, -3.0, -3.0, 13.4, 3.0, GL), B(3.0, 13.0, -3.0, 3.4, 13.4, 3.0, GL)]
-HAT['angel'].append(G([bob_st, spin_st, ST((0, 13.2, 0), scl=(0.3, 0.0, 0.3), per=1.6, shape='sin')], *halo_gl))
+HAT['angel'].append(G([bob_st, spin_st, ST((0, 0, 0), rot=(0.7, 0, 0), per=1.8, ph=0.1, shape='glow')], *ring))
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
 BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD), B(-1.2, 8.0, -4.6, 1.2, 12.0, -2.0, WH)]
 for sx in (-1, 1):
@@ -487,7 +484,7 @@ def angel_wing(sx):
             a += curve
         # 羽1枚ごとに、根もとを軸にふわふわ揺れる(長い羽ほど大きく、1枚ずつずれて波打つ)
         rip = ST((sx * root[0], root[1], 0), rot=(0, 0, sx * min(7.0, 1.2 + L * 0.3)), per=2.4, ph=(idx % 17) * 0.06 + root[0] * 0.03, shape='sin')
-        fe.append(G([st, rip], *mine))
+        fe.append(G([st, rip, ST((0, 0, 0), rot=(0.86, 0, 0), per=2.6, ph=1.0 - (root[0] * 0.05 + L * 0.02), shape='glow')], *mine))
         return
 
     # (列, 根もとの始点, 終点, 枚数, 角度の始〜終, 長さ(最小,最大), 幅, z, 色)
@@ -511,16 +508,18 @@ def angel_wing(sx):
             root = (7.6 + rr * math.cos(math.radians(th)), 12.2 + rr * 0.9 * math.sin(math.radians(th)))
             feather(root, th, ln, wd, z0 + (0.1 if k % 2 else 0), WH if k % 2 else IV, WH, curve=-3.0)
     bone = B(sx * 1.0, 9.0, -3.2, sx * 6.2, 10.4, -2.6, GD, sx * 38, (sx * 1.0, 9.4, 0))
-    # 光: 羽先や羽の面に、きらめく光の粒が1つずつずれて明るく膨らんでは縮む(不透明の粒。透明板は暗く見えるので使わない)
-    sp = []
-    for k, (px, py) in enumerate(((13.5, 2.0), (11.0, 3.5), (8.5, 4.0), (6.0, 4.5), (4.0, 6.5), (15.0, 9.5), (12.5, 13.0), (9.0, 15.8), (6.0, 16.8), (10.0, 8.0), (7.0, 9.5), (13.0, 6.0))):
-        c = (px, py)
-        sp.append(G([st, ST((sx * c[0], c[1], -6.3), scl=(0.85, 0.85, 0.85), per=1.8, ph=k * 0.19, shape='sin')], B(sx * (c[0] - 0.55), c[1] - 0.55, -6.9, sx * (c[0] + 0.55), c[1] + 0.55, -6.2, '#fffbe0' if k % 2 else GL)))
-    glow = sp
+    glow = []
     return [G(st, bone)] + glow + fe
 
 
 BACK['angel'] += angel_wing(1) + angel_wing(-1)
+# 宝石は自分で光る(明るさが脈打つ)
+for lst in (HAT['angel'], BACK['angel']):
+    gem = [b for b in lst if isinstance(b, tuple) and len(b) == 9 and b[6] == BL]
+    for b in gem:
+        lst.remove(b)
+    if gem:
+        lst.append(G([ST((0, 0, 0), rot=(0.3, 0, 0), per=1.8, shape='glow')], *gem))
 
 CH = [
     C('drake', 'Ember', 'skin_pk_drake', H('#2e7d4f', '#5fae5a', 'spikes', 4.0, 2.0, '#1d4f32'), ('basic', '#e0b030'),
@@ -649,6 +648,7 @@ function animAttach(aw,A){
   const t=nowSec(),k=S/16;
   for(const g of A){
     const u=t/g.per+(g.ph||0),w=u*Math.PI*2;
+    if(g.shape==='glow'){window.__gk=g.rot[0]+(1-g.rot[0])*(0.5+0.5*Math.sin(w));continue;}   /* 発光: 色の明るさが脈打つ(Infernalの赤い部分と同じ) */
     let f=Math.sin(w);
     if(g.shape==='flap')f=Math.sin(w)+0.28*Math.sin(2*w-0.6);
     else if(g.shape==='spin')f=u;
@@ -662,10 +662,13 @@ function animAttach(aw,A){
   return aw;
 }
 '''
-for a, b in (('chainPath:p.chainPath,', 'chainPath:p.chainPath,anim:p.anim,'), ('drawAttachMesh(cid,pi,aw);', 'if(p.anim)aw=animAttach(aw,p.anim);drawAttachMesh(cid,pi,aw);')):
+for a, b in (('chainPath:p.chainPath,', 'chainPath:p.chainPath,anim:p.anim,'), ('drawAttachMesh(cid,pi,aw);', 'window.__gk=null;if(p.anim)aw=animAttach(aw,p.anim);drawAttachMesh(cid,pi,aw);')):
     assert s.count(a) == 1, a
     s = s.replace(a, b)
 
+a = "gl.uniform1f(loc.uMode,3);gl.uniform1f(loc.uA,1);\n  gl.uniform1f(loc.uCM,0);"
+assert s.count(a) == 1
+s = s.replace(a, a + "if(window.__gk!=null){const q=window.__gk*255;gl.uniform1f(loc.uCM,1);gl.uniform3f(loc.uCol,q,q,q);}")
 # ---- ランクの見本ボタン(元のビューアが持っているものだけ)
 a = 'const attachBufs={},attachTexes={},attachImg={};'
 assert s.count(a) == 1
