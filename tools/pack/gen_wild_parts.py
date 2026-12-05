@@ -79,6 +79,8 @@ def hair_fn(h):
     def edge(x):
         f = h['fringe']
         ax = abs(x)
+        if f == 'hime':          # 姫カット(Cherry風): ぱっつんの前髪を眉の上でまっすぐ切り、顔のわきの毛は頬まで長く落とす
+            return 1.0 if ax > 3.3 else 7.4
         if f == 'part':          # 真ん中分けのカーテンバング: 分け目から左右へ流れ、毛先がぎざぎざ
             return 8.4 - min(max(ax - 0.5, 0.0), 2.8) * 0.62 + (0.8 if int(ax * 1.7) % 2 else 0.0)
         if f == 'swoop':
@@ -112,7 +114,7 @@ def hair_fn(h):
             return None
         along = x if k == 2 else z if k == 0 else x
         base = h['col']
-        if h['fringe'] == 'part':              # 毛束のすじ(縦のしま)とつやの帯
+        if h['fringe'] in ('part', 'hime'):    # 毛束のすじ(縦のしま)とつやの帯
             st = int(abs(along) * 1.6) % 3
             k_ = (1.0, 0.94, 1.05)[st]
             if k == 2 and sign > 0 and y > 8.1:
@@ -505,11 +507,9 @@ for sx in (-1, 1):                                  # 外がわの後ろ髪(肩�
 # 横髪(顔まわりの長い毛束): 顔の両わきから胸まで
 HAT['angel'].append(lock(-5.8, -3.6, 8.4, -4.5, 2.4, 3.6, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
 HAT['angel'].append(lock(3.6, 5.8, 8.4, -4.5, 2.4, 3.6, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
-# 前髪: 真ん中分けから左右へ流れる細い毛束(動かさない。髪の箱の外側に出して、めり込んで消えたり出たりしないようにする)
-for i, cx in enumerate((-3.2, -2.2, -1.2, 1.2, 2.2, 3.2)):
-    sgn = -1 if cx < 0 else 1
-    ln = 2.4 + (0.5 if abs(cx) < 2 else 0.0)
-    HAT['angel'] += [B(cx - 0.55, 8.6 - ln, 4.85, cx + 0.55, 8.6, 5.3, HC, sgn * -10, (cx, 8.6, 0)), B(cx - 0.4, 8.6 - ln - 0.7, 4.85, cx + 0.4, 8.6 - ln, 5.3, HL, sgn * -10, (cx, 8.6, 0))]
+# 前髪(姫カット): 額の上に、眉の上でまっすぐ切りそろえた厚い前髪(髪の箱の外に出す。動かさない)。5房で、毛先を少しだけ段にする
+for i, (cx, yb) in enumerate(((-2.56, 7.4), (-1.28, 7.6), (0.0, 7.4), (1.28, 7.6), (2.56, 7.4))):
+    HAT['angel'] += [B(cx - 0.64, yb, 4.85, cx + 0.64, 9.5, 5.4, HC), B(cx - 0.64, yb, 4.85, cx + 0.64, yb + 0.5, 5.4, HL)]
 
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
 BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD), B(-1.2, 8.0, -4.6, 1.2, 12.0, -2.0, WH)]
@@ -644,7 +644,7 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
-    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'part', 1.0, 2.0, '#a8761a'), ('basic', '#4aa8ff'),
+    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'hime', 1.0, 2.0, '#a8761a'), ('basic', '#4aa8ff'),
       ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
 ORIGINAL_FACE = {'angel'}
