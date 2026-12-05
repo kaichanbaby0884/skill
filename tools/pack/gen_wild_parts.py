@@ -79,6 +79,8 @@ def hair_fn(h):
     def edge(x):
         f = h['fringe']
         ax = abs(x)
+        if f == 'part':          # 真ん中分けのカーテンバング: 分け目から左右へ流れ、毛先がぎざぎざ
+            return 8.4 - min(max(ax - 0.5, 0.0), 2.8) * 0.62 + (0.8 if int(ax * 1.7) % 2 else 0.0)
         if f == 'swoop':
             return 6.8 - (x + 4.75) * 0.28 + (0 if x < 1 else 1.2)
         if f == 'bangs':
@@ -110,6 +112,14 @@ def hair_fn(h):
             return None
         along = x if k == 2 else z if k == 0 else x
         base = h['col']
+        if h['fringe'] == 'part':              # 毛束のすじ(縦のしま)とつやの帯
+            st = int(abs(along) * 1.6) % 3
+            k_ = (1.0, 0.94, 1.05)[st]
+            if k == 2 and sign > 0 and y > 8.1:
+                k_ *= 0.9
+            if 6.2 < y < 7.0 and k != 1 and sign > 0:
+                return h['light'] if st == 2 else shade(base, k_)
+            return shade(base, k_ * (0.9 if y < h['back'] + 1.2 else 1.0))
         return shade(base, 0.9 if y < h['back'] + 1.2 else 1.0)
     return fn
 
@@ -117,10 +127,25 @@ def hair_fn(h):
 # ---- 目と眉: 公式と同じ作り(白と、上が色・下が黒の四角だけ)
 def eye_img(style, col):
     img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+
     def box(x0, y0, x1, y1, c):
         img.paste(Image.new('RGBA', (x1 - x0, y1 - y0), hexrgb(c) + (255,)), (x0, y0))
     W, K = '#ffffff', '#000000'
-    if style == 'basic':                     # 公式 eyes_0 と同じ並び
+    if style == 'angel':       # 12x10 の目: 太い上まつげ、大きな虹彩(上が濃く下が明るいグラデ)、瞳、ハイライト2つ、下まぶたの影
+        X, Y = 49, 2
+        box(X, Y, X + 12, Y + 10, W)
+        box(X, Y + 8, X + 12, Y + 10, '#e6ecfa')               # 下まぶた側のうす影
+        box(X + 3, Y + 1, X + 9, Y + 9, shade(col, 0.55))      # 虹彩(濃い縁)
+        box(X + 3, Y + 3, X + 9, Y + 6, shade(col, 0.85))
+        box(X + 3, Y + 6, X + 9, Y + 9, '#a9dcff')
+        box(X + 4, Y + 3, X + 8, Y + 7, col)
+        box(X + 5, Y + 4, X + 7, Y + 7, '#14264a')               # 瞳
+        box(X + 3, Y + 2, X + 5, Y + 4, W)                       # ハイライト(大)
+        box(X + 7, Y + 6, X + 8, Y + 7, W)                       # ハイライト(小)
+        box(X, Y, X + 12, Y + 1, '#2a2f55')                      # 上まつげ(太い線)
+        box(X, Y + 1, X + 2, Y + 2, '#2a2f55'); box(X + 10, Y + 1, X + 12, Y + 2, '#2a2f55')   # 目じりのはね
+        box(X + 11, Y - 1 if Y > 0 else Y, X + 12, Y, '#2a2f55')
+    elif style == 'basic':                     # 公式 eyes_0 と同じ並び
         box(49, 2, 55, 7, col); box(49, 7, 55, 12, K); box(55, 2, 61, 12, W)
     elif style == 'center':                  # 白・瞳・白
         box(49, 2, 61, 10, W); box(53, 2, 57, 6, col); box(53, 6, 57, 10, K)
@@ -131,8 +156,9 @@ def eye_img(style, col):
 
 def brow_img(col):
     img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-    for y in (2, 6):                          # 左右の眉は、公式と同じ 2 行に分かれている
-        img.paste(Image.new('RGBA', (14, 1), hexrgb(col) + (255,)), (31, y))
+    for y in (2, 6):                          # 左右の眉は、公式と同じ 2 行に分かれている。細くて少しアーチ(まん中がたかい)
+        for x0, x1, dy in ((31, 34, 1), (34, 41, 0), (41, 45, 1)):
+            img.paste(Image.new('RGBA', (x1 - x0, 1), hexrgb(col) + (255,)), (x0, y + dy))
     return img
 
 
@@ -456,28 +482,35 @@ HAT['angel'].append(G([bob_st, spin_st, ST((0, 0, 0), rot=(0.7, 0, 0), per=1.8, 
 HC, HL, HD = '#f2d46c', '#fff0a8', '#dcb44e'
 
 
-def lock(x0, x1, ytop, ybot, z0, z1, ph, sway=(5.0, 0.0, 2.5), per=3.0, col=None, tip=True):
-    col = col or HC
-    n = max(2, int((ytop - ybot) / 2.0))
+def lock(x0, x1, ytop, ybot, z0, z1, ph, sway=(5.0, 0.0, 2.5), per=3.0, taper=True):
+    """なめらかな1枚の毛束(しま模様にしない)。根もとは濃い金、毛先に向かって明るくなり、先は細くとがる。"""
+    n = max(3, int((ytop - ybot) / 1.6))
     boxes = []
     for j in range(n):
         ya, yb = ytop - (ytop - ybot) * j / n, ytop - (ytop - ybot) * (j + 1) / n
-        c = HL if (j == n - 1 and tip) else (HD if j % 2 else col)
-        boxes.append(B(x0, yb, z0, x1, ya, z1, c))
+        t = j / (n - 1)
+        c = HC if t < 0.55 else (HM if t < 0.85 else HL)
+        ins = 0.0 if (not taper or j < n - 2) else (0.35 if j == n - 2 else 0.8)
+        boxes.append(B(x0 + ins, yb, z0, x1 - ins, ya, z1, c))
     return G([ST(((x0 + x1) / 2, ytop, (z0 + z1) / 2), rot=sway, per=per, ph=ph, shape='sin')], *boxes)
 
 
-# 後ろ髪: 頭のうしろから腰まで、太い毛束を7本(長さと厚みを変えて量感を出す)
-cols = [(-4.8, -3.4, -8.5, 0.00), (-3.4, -2.0, -11.5, 0.10), (-2.0, -0.7, -10.0, 0.20), (-0.7, 0.7, -12.5, 0.30), (0.7, 2.0, -10.0, 0.40), (2.0, 3.4, -11.5, 0.50), (3.4, 4.8, -8.5, 0.60)]
-for i, (x0, x1, yb, ph) in enumerate(cols):
-    HAT['angel'].append(lock(x0, x1, 8.4, yb, -5.4 if i % 2 else -4.8, -4.0, ph))
-# 横髪(姫カット): 顔の両わきから胸まで長く垂れる。前に出して肩の前でゆれる
-HAT['angel'].append(lock(-5.8, -3.2, 8.4, -4.5, 2.4, 3.8, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
-HAT['angel'].append(lock(3.2, 5.8, 8.4, -4.5, 2.4, 3.8, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
-# 前髪: 額に落ちる毛束(ぱっつんぎみに3つ、先がちょっと揺れる)
-for cx, ph in ((-2.4, 0.0), (0.0, 0.35), (2.4, 0.7)):
-    HAT['angel'].append(lock(cx - 1.2, cx + 1.2, 9.4, 6.9, 4.05, 4.6, ph, sway=(8.0, 0.0, 0.0), per=2.2))
-
+HM = '#f7e08a'
+# 後ろ髪: 頭のうしろから腰まで、幅広のなめらかな髪を3枚(長さを少しずつ変え、位相をずらして波のように流れる)。外がわは少し広がる
+back_panels = [(-5.0, -1.7, -11.0, 0.00, -5.0), (-1.7, 1.7, -13.0, 0.20, -5.4), (1.7, 5.0, -11.0, 0.40, -5.0)]
+for x0, x1, yb, ph, zb in back_panels:
+    HAT['angel'].append(lock(x0, x1, 8.4, yb, zb, -4.0, ph, sway=(4.5, 0.0, 1.5), per=3.4))
+for sx in (-1, 1):                                  # 外がわの後ろ髪(肩に沿って流れる)
+    HAT['angel'].append(lock(min(sx * 4.6, sx * 6.2), max(sx * 4.6, sx * 6.2), 7.6, -7.5, -4.2, -1.0, 0.1 if sx < 0 else 0.55, sway=(4.0, 0.0, sx * 5.0), per=3.0))
+# 横髪(顔まわりの長い毛束): 顔の両わきから胸まで
+HAT['angel'].append(lock(-5.8, -3.6, 8.4, -4.5, 2.4, 3.6, 0.0, sway=(6.0, 0.0, -3.0), per=2.6))
+HAT['angel'].append(lock(3.6, 5.8, 8.4, -4.5, 2.4, 3.6, 0.5, sway=(6.0, 0.0, 3.0), per=2.6))
+# 前髪: 真ん中分けから左右へ流れる細い毛束(根もとを軸にゆれる。毛先が目にかからない長さ)
+for i, cx in enumerate((-3.2, -2.2, -1.2, 1.2, 2.2, 3.2)):
+    sgn = -1 if cx < 0 else 1
+    ln = (2.3, 2.9, 3.4)[abs(int(cx)) - 1 if abs(int(cx)) >= 1 else 0] if False else 2.4 + (0.5 if abs(cx) < 2 else 0.0)
+    HAT['angel'].append(G([ST((cx, 8.6, 4.4), rot=(5.0, 0.0, sgn * 2.0), per=2.4, ph=i * 0.17, shape='sin')],
+                          B(cx - 0.55, 8.6 - ln, 4.05, cx + 0.55, 8.6, 4.5, HC, sgn * -10, (cx, 8.6, 0)), B(cx - 0.4, 8.6 - ln - 0.7, 4.05, cx + 0.4, 8.6 - ln, 4.5, HL, sgn * -10, (cx, 8.6, 0))))
 # 胴まわりの豪華な飾り(背中の部品として付ける): 肩当て、胸の紋章、金の帯、前後の長い垂れ布
 BACK['angel'] = [B(-4.0, 8.6, -2.7, 4.0, 9.8, -2.2, GD), B(-1.2, 8.0, -4.6, 1.2, 12.0, -2.0, WH)]
 for sx in (-1, 1):
@@ -598,7 +631,7 @@ CH = [
       ('dots', '#fbf1fb', '#f6a8d0', '#c79af5'), ('stripe', '#fbf1fb', '#f6a8d0'), ('#c79af5', '#fbf1fb')),
     C('ghost', 'Wisp', 'skin_pk_ghost', H('#cfd6ff', '#eef0ff', 'curls', 1.5, 2.5, '#8a93c8'), ('low', '#6a76d0'),
       ('waves', '#eef0ff', '#cfd6f5', '#b8c0ea'), ('waves', '#dfe4ff', '#c4cbef'), ('#cfd6f5', '#9aa4da')),
-    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'swoop', 1.0, 2.0, '#b88a24'), ('basic', '#4aa8ff'),
+    C('angel', 'Seraph', 'skin_pk_angel', H('#f2d46c', '#fff0a8', 'part', 1.0, 2.0, '#a8761a'), ('angel', '#4aa8ff'),
       ('drip', '#ffffff', '#ffd84a', '#f6e7b8'), ('solid', '#ffffff', '#ffd84a'), ('#ffd84a', '#ffffff')),
 ]
 ORIGINAL_FACE = {'angel'}
